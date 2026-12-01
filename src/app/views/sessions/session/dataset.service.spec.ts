@@ -98,6 +98,14 @@ describe("DatasetService", () => {
       expect(service.parsePhenodata("")).toEqual([]);
     });
 
+    it("should keep an empty last cell without a final line break", () => {
+      expect(service.parsePhenodata("sample\tgroup\na\t")).toEqual([
+        ["sample", "group"],
+        ["a", ""],
+      ]);
+      expect(service.parsePhenodata("a\t")).toEqual([["a", ""]]);
+    });
+
     it("should read the quotes as text when a cell with a quote or a # isn't quoted", () => {
       // tools unquote the cells on read and write them out with quote = FALSE
       const content = 'sample\tgroup\tdescription\na\t1\t"x\nb\t\ty\nc\t2\t"\nd\t3\tsays "hi"\n';
@@ -118,6 +126,21 @@ describe("DatasetService", () => {
         ["b", "y"],
         ["c", '"'],
         ["d", "z #1"],
+      ]);
+    });
+
+    it("should read raw quotes that pair across rows as text when the raw rows have the columns", () => {
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\t5"\nc\ty\n')).toEqual([
+        ["sample", "description"],
+        ["a", '"x'],
+        ["b", '5"'],
+        ["c", "y"],
+      ]);
+      // a quoted line break of the app's format, whose raw rows don't have the columns
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\t5"\nc\n')).toEqual([
+        ["sample", "description"],
+        ["a", "x\nb\t5"],
+        ["c"],
       ]);
     });
   });

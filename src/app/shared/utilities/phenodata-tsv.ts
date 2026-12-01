@@ -19,7 +19,9 @@
  * argument takes it as a quote character too: several tools read the phenodata
  * with quote = "" (e.g. merge-pheno-and-data.R), which keeps the double quotes in
  * the cell as text. A cell like "patient's" would get literal quotes in their
- * outputs, whereas the apostrophe itself passes through them unchanged.
+ * outputs, whereas the apostrophe itself passes through them unchanged. The
+ * quoted cells do reach those tools with their quotes, which is the lesser harm:
+ * a raw quote or # would break the default readers.
  */
 export function formatPhenodata(rows: (string | null | undefined)[][]): string {
   const formatCell = (cell: string | null | undefined) => {
@@ -37,14 +39,30 @@ export function formatPhenodata(rows: (string | null | undefined)[][]): string {
  * every cell with a double quote or a # is a quoted field. Otherwise the quotes
  * are text. That is how the tools write the phenodata: they read it with
  * read.table(), which unquotes the cells, and write their output phenodata with
- * write.table(quote = FALSE), which comp's PhenodataUtils.processPhenodata()
- * rewrites without quotes too. So a cell that the app had quoted starts with a
- * raw quote again, and reading it as a quoted field would swallow the following
- * cells and rows. A raw content whose quotes happen to form quoted fields, e.g. a
- * cell "x and a later cell 5", is still read as quoted.
+ * write.table(quote = FALSE). (comp's PhenodataUtils.processPhenodata() passes
+ * the output through as text, only escaping tabs and line breaks.) So a cell that
+ * the app had quoted starts with a raw quote again, and reading it as a quoted
+ * field would swallow the following cells and rows. Two raw quotes may still
+ * look like a quoted field over the rows between them, e.g. a cell "x and a
+ * later cell 5", so a quoted field over line breaks is read as text when that
+ * gives every row the columns of the headers. The content of a program that
+ * quotes like formatPhenodata() but leaves a # or a quote unquoted is read as
+ * text too.
  */
 export function parsePhenodata(content: string): string[][] {
-  return parseQuoted(content) ?? parseRaw(content);
+  const quoted = parseQuoted(content);
+  if (quoted == null) {
+    return parseRaw(content);
+  }
+  if (quoted.some((row) => row.some((cell) => /[\n\r]/.test(cell)))) {
+    // a quoted field over line breaks: raw quotes that happen to pair across
+    // rows, if the raw rows have the columns of the headers
+    const raw = parseRaw(content);
+    if (raw.every((row) => row.length === raw[0].length)) {
+      return raw;
+    }
+  }
+  return quoted;
 }
 
 /**
@@ -67,6 +85,11 @@ function parseQuoted(content: string): string[][] | null {
       rows.push(row);
     } else if (content[i] === "\t") {
       i++;
+      if (i >= content.length) {
+        // an empty last cell without a final line break
+        row.push("");
+        rows.push(row);
+      }
     } else if (content[i] === "\n" || content[i] === "\r") {
       i += content[i] === "\r" && content[i + 1] === "\n" ? 2 : 1;
       rows.push(row);
