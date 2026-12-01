@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 
 import { APIRequestContext, APIResponse, expect, Page } from "@playwright/test";
 import type { Dataset, Job, Label, Session } from "chipster-js-common";
-import { tsvParseRows } from "d3";
 import { jwtDecode } from "jwt-decode";
 import { parse } from "yaml";
 
@@ -190,7 +189,62 @@ export async function getPhenodataContent(api: Api, sessionId: string, datasetId
  * like the app reads them: a quoted cell is unquoted.
  */
 export async function getPhenodataRows(api: Api, sessionId: string, datasetId: string): Promise<string[][]> {
-  return tsvParseRows(await getPhenodataContent(api, sessionId, datasetId));
+  return parseTsvRows(await getPhenodataContent(api, sessionId, datasetId));
+}
+
+/*
+ * Splits TSV text into rows of cells like d3.tsvParseRows() in the app: a cell
+ * that starts with a double quote runs to the next quote that isn't doubled, over
+ * tabs and line breaks, and its doubled quotes are single again. A final newline
+ * doesn't start a row. Written out rather than taken from d3, which is an ES
+ * module only: Playwright loads the test files as CommonJS, so the import would
+ * need require(esm) and fail on a Node older than the app's.
+ */
+export function parseTsvRows(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '"' && cell === "") {
+      // a quoted cell: up to the closing quote, a doubled quote is a quote
+      i++;
+      while (i < text.length) {
+        if (text[i] === '"') {
+          if (text[i + 1] === '"') {
+            cell += '"';
+            i += 2;
+          } else {
+            i++;
+            break;
+          }
+        } else {
+          cell += text[i++];
+        }
+      }
+      // text after the closing quote, which the app never writes, is kept (d3 would split it off)
+      while (i < text.length && text[i] !== "\t" && text[i] !== "\n" && text[i] !== "\r") {
+        cell += text[i++];
+      }
+    } else if (text[i] === "\t") {
+      row.push(cell);
+      cell = "";
+      i++;
+    } else if (text[i] === "\n" || text[i] === "\r") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      i += text[i] === "\r" && text[i + 1] === "\n" ? 2 : 1;
+    } else {
+      cell += text[i++];
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
 }
 
 // changes some fields of the dataset, which the page learns about from the dataset event
