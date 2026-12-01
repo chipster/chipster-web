@@ -1,11 +1,13 @@
 import { Dataset } from "chipster-js-common";
+import * as d3 from "d3";
 import { describe, expect, it } from "vitest";
 import { DatasetService } from "./dataset.service";
 
 /*
- * The checks behind the warnings of the phenodata editor. The editor saves the
- * rows joined with tabs and newlines, with a final newline, and an empty cell as
- * an empty string, also at the end of a row.
+ * The checks behind the warnings of the phenodata editor, and the format that it
+ * saves the phenodata in. The editor saves the rows joined with tabs and newlines,
+ * with a final newline, and an empty cell as an empty string, also at the end of a
+ * row. A cell with a quote, a #, a tab or a line break is quoted, for the R tools too.
  */
 describe("DatasetService", () => {
   const service = new DatasetService();
@@ -38,6 +40,54 @@ describe("DatasetService", () => {
       expect(service.hasGroupColumn(noPhenodata)).toBe(false);
       expect(service.hasGroupColumn({} as Dataset)).toBe(false);
       expect(service.hasGroupColumn(withPhenodata(""))).toBe(false);
+    });
+  });
+
+  describe("formatPhenodata", () => {
+    it("should join the cells with tabs and the rows with newlines, with a final newline", () => {
+      expect(
+        service.formatPhenodata([
+          ["sample", "group", "description"],
+          ["a", "1", ""],
+          ["b", null, undefined],
+        ]),
+      ).toBe("sample\tgroup\tdescription\na\t1\t\nb\t\t\n");
+    });
+
+    it("should quote a cell with a quote, a #, a tab or a line break, and double its double quotes", () => {
+      expect(
+        service.formatPhenodata([
+          ["sample", "description"],
+          ['"x', 'says "hi"'],
+          ["patient's", "z #1"],
+          ["a\tb", "c\nd"],
+          ["e\rf", "plain text"],
+        ]),
+      ).toBe('sample\tdescription\n"""x"\t"says ""hi"""\n"patient\'s"\t"z #1"\n"a\tb"\t"c\nd"\n"e\rf"\tplain text\n');
+    });
+
+    it("should read back the rows it wrote, also when a cell starts with a quote", () => {
+      const rows = [
+        ["sample", "group", "description"],
+        ["a", "1", '"x'],
+        ["b", "", "y"],
+        ["c", '"', 'says "hi"'],
+        ["d", "2", "patient's #1"],
+        ["e", "3", "a\tb\nc"],
+      ];
+      const dataset = withPhenodata(service.formatPhenodata(rows));
+
+      expect(d3.tsvParseRows(service.getOwnPhenodata(dataset))).toEqual(rows);
+      // the empty group of the row after the quote is still seen
+      expect(service.isPhenodataFilled(dataset)).toBe(false);
+    });
+
+    it("should quote the headers too", () => {
+      const rows = [
+        ["sample", '"group'],
+        ["a", "1"],
+      ];
+      expect(d3.tsvParseRows(service.formatPhenodata(rows))).toEqual(rows);
     });
   });
 

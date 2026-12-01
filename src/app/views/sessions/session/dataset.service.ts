@@ -85,6 +85,27 @@ export class DatasetService {
     return allRows.length > 0 ? allRows : null;
   }
 
+  /**
+   * The phenodata.tsv content of the rows, the headers first, with a final newline.
+   * An empty cell (also null or undefined) is an empty string.
+   *
+   * A cell that contains a double quote, a single quote, a #, a tab or a line break
+   * is put in double quotes, and its double quotes are doubled. Otherwise the
+   * readers would take a quote as the start of a quoted field that runs to the next
+   * quote, over the following cells and rows: d3.tsvParseRows here (a double quote
+   * at the start of a cell), read.delim() in the tools (a double quote anywhere)
+   * and read.table() (a double or a single quote anywhere). read.table() also cuts
+   * a cell at a # that isn't in quotes. d3.tsvFormatRows would quote only the
+   * double quotes, tabs and line breaks.
+   */
+  formatPhenodata(rows: (string | null | undefined)[][]): string {
+    const formatCell = (cell: string | null | undefined) => {
+      const value = String(cell ?? "");
+      return /["'#\t\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    };
+    return rows.map((row) => row.map(formatCell).join("\t")).join("\n") + "\n";
+  }
+
   removeMetadataFile(dataset: Dataset, metadataName: string) {
     if (dataset.metadataFiles != null) {
       dataset.metadataFiles = dataset.metadataFiles.filter((metadataFile) => metadataFile.name !== metadataName);

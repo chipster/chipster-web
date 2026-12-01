@@ -383,30 +383,19 @@ export class WrangleModalComponent implements OnInit {
   }
 
   private getPhenodataString(): string {
-    const phenodataHeaderString = "sample\toriginal_name\tchiptype\tgroup\tdescription\n";
+    const phenodataHeaders = ["sample", "original_name", "chiptype", "group", "description"];
     const tsvHeaders = this.tsv2File.getHeadersForSpreadSheet();
 
-    const phenodataRowsString = this.getColumnIndexes(this.selectedSamples).reduce((phenodataRows: string, index) => {
+    const phenodataRows = this.getColumnIndexes(this.selectedSamples).map((index) => {
       const sampleHeader = tsvHeaders[index]; // this is the original, could have chip.
       const fixedSampleHeader = sampleHeader.startsWith(this.SAMPLE_PREFIX)
         ? sampleHeader.substring(this.SAMPLE_PREFIX.length)
         : sampleHeader;
-      return (
-        phenodataRows +
-        fixedSampleHeader +
-        "\t" +
-        this.dataset().name +
-        "\t" +
-        "not applicable" +
-        "\t" +
-        "" +
-        "\t" +
-        fixedSampleHeader +
-        "\n"
-      );
-    }, "");
+      return [fixedSampleHeader, this.dataset().name, "not applicable", "", fixedSampleHeader];
+    });
 
-    return phenodataHeaderString + phenodataRowsString;
+    // quoted for the app and the R tools, see formatPhenodata()
+    return this.datasetService.formatPhenodata([phenodataHeaders, ...phenodataRows]);
   }
 
   private includeOthers(): boolean {

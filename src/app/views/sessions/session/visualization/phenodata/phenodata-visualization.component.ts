@@ -390,8 +390,7 @@ export class PhenodataVisualizationComponent implements OnInit, OnChanges, OnDes
   }
 
   private updateDataset() {
-    const phenodataString =
-      [this.headers, ...this.rows].map((row) => row.map((cell) => cell ?? "").join("\t")).join("\n") + "\n";
+    const phenodataString = this.datasetService.formatPhenodata([this.headers, ...this.rows]);
 
     this.phenodataString = phenodataString;
 
