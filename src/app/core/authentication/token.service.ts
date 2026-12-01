@@ -150,6 +150,13 @@ export class TokenService {
    */
   private static parseToken(token: string): { parsedToken: ParsedToken; exp: Date; roles: string[] } {
     const parsedToken: ParsedToken = jwtDecode(token);
+    // jwtDecode() returns whatever JSON the payload holds, e.g. null
+    if (parsedToken == null || typeof parsedToken !== "object") {
+      throw new InvalidTokenError("Invalid token specified: payload is not an object");
+    }
+    if (typeof parsedToken.sub !== "string" || parsedToken.sub.length === 0) {
+      throw new InvalidTokenError("Invalid token specified: sub is missing or not a string");
+    }
     if (!Number.isFinite(parsedToken.exp)) {
       throw new InvalidTokenError("Invalid token specified: exp is missing or not a number");
     }

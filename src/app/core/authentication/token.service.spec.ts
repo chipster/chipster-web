@@ -93,19 +93,37 @@ describe("TokenService", () => {
     expect(service.hasRole("lie")).toBe(false);
   });
 
-  it("rejects a token whose payload lacks the exp or roles claims", () => {
+  it("rejects a token whose payload isn't an object or lacks the sub, exp or roles claims", () => {
     const exp = Math.floor(Date.now() / 1000) + 60;
+    const rejected: [object, RegExp][] = [
+      [null, /payload/],
+      [{ roles: "client", exp }, /sub/],
+      [{ sub: "", roles: "client", exp }, /sub/],
+      [{ sub: "jaas/user", roles: "client" }, /exp/],
+      [{ sub: "jaas/user", roles: "client", exp: String(exp) }, /exp/],
+      [{ sub: "jaas/user", exp }, /roles/],
+    ];
 
-    expect(() => service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client" }))).toThrow(/exp/);
-    expect(() =>
-      service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client", exp: String(exp) })),
-    ).toThrow(/exp/);
-    expect(() => service.setAuthToken(tokenWithPayload({ sub: "jaas/user", exp }))).toThrow(/roles/);
-
+    for (const [payload, message] of rejected) {
+      expect(() => service.setAuthToken(tokenWithPayload(payload))).toThrow(message);
+    }
     expect(service.getToken()).toBeNull();
     expect(service.isLoggedIn()).toBeFalsy();
     expect(service.tokenHasExpired()).toBeFalsy();
     expect(vi.getTimerCount()).toBe(0);
+
+    // a rejected token keeps the current token and its expiry timer
+    const current = token(60);
+    service.setAuthToken(current);
+    for (const [payload, message] of rejected) {
+      expect(() => service.setAuthToken(tokenWithPayload(payload))).toThrow(message);
+      expect(service.getToken()).toBe(current);
+      expect(service.isLoggedIn()).toBeTruthy();
+      expect(service.getUsername()).toBe("jaas/user");
+      expect(vi.getTimerCount()).toBe(1);
+    }
+    vi.advanceTimersByTime(61_000);
+    expect(service.isLoggedIn()).toBeFalsy();
   });
 
   it("schedules one expiry timer at a time, for the latest token", () => {
