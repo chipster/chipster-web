@@ -14,7 +14,6 @@ import {
   ElementRef,
 } from "@angular/core";
 import { Dataset } from "chipster-js-common";
-import * as d3 from "d3";
 import log from "loglevel";
 import { Subject } from "rxjs";
 import { takeUntil, tap } from "rxjs/operators";
@@ -507,7 +506,7 @@ export class PhenodataVisualizationComponent implements OnInit, OnChanges, OnDes
 
     // parse the phenodata string
     if (phenodataString != null && phenodataString.length > 0) {
-      const allRows = d3.tsvParseRows(phenodataString);
+      const allRows = this.datasetService.parsePhenodata(phenodataString);
       this.headers = allRows[0];
       this.rows = allRows.length > 1 ? allRows.slice(1) : [];
     }

@@ -193,7 +193,7 @@ export async function getPhenodataRows(api: Api, sessionId: string, datasetId: s
 }
 
 /*
- * Splits TSV text into rows of cells like d3.tsvParseRows() in the app: a cell
+ * Splits TSV text into rows of cells like DatasetService.parsePhenodata() in the app: a cell
  * that starts with a double quote runs to the next quote that isn't doubled, over
  * tabs and line breaks, and its doubled quotes are single again. A final newline
  * doesn't start a row. Written out rather than taken from d3, which is an ES

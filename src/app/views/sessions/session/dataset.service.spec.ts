@@ -1,5 +1,4 @@
 import { Dataset } from "chipster-js-common";
-import * as d3 from "d3";
 import { describe, expect, it } from "vitest";
 import { DatasetService } from "./dataset.service";
 
@@ -75,9 +74,60 @@ describe("DatasetService", () => {
       ];
       const dataset = withPhenodata(service.formatPhenodata(rows));
 
-      expect(d3.tsvParseRows(service.getOwnPhenodata(dataset))).toEqual(rows);
+      expect(service.parsePhenodata(service.getOwnPhenodata(dataset))).toEqual(rows);
       // the empty group of the row after the quote is still seen
       expect(service.isPhenodataFilled(dataset)).toBe(false);
+    });
+  });
+
+  describe("parsePhenodata", () => {
+    it("should split the rows and cells, also with CRLF line breaks and without a final one", () => {
+      expect(service.parsePhenodata("sample\tgroup\na\t1\t\nb\t\t\n")).toEqual([
+        ["sample", "group"],
+        ["a", "1", ""],
+        ["b", "", ""],
+      ]);
+      expect(service.parsePhenodata("sample\tgroup\r\na\t1\r\n")).toEqual([
+        ["sample", "group"],
+        ["a", "1"],
+      ]);
+      expect(service.parsePhenodata("sample\tgroup\na\t1")).toEqual([
+        ["sample", "group"],
+        ["a", "1"],
+      ]);
+      expect(service.parsePhenodata("")).toEqual([]);
+    });
+
+    it("should read a cell that a tool wrote with a raw quote as text", () => {
+      // tools unquote the cells on read and write them out with quote = FALSE
+      const content = 'sample\tgroup\tdescription\na\t1\t"x\nb\t\ty\nc\t2\t"\nd\t3\tsays "hi"\n';
+      expect(service.parsePhenodata(content)).toEqual([
+        ["sample", "group", "description"],
+        ["a", "1", '"x'],
+        ["b", "", "y"],
+        ["c", "2", '"'],
+        ["d", "3", 'says "hi"'],
+      ]);
+      // the empty group of the row after the raw quote is still seen
+      expect(service.isPhenodataFilled(withPhenodata(content))).toBe(false);
+    });
+
+    it("should read the quotes as text when a cell with a quote or a # isn't quoted", () => {
+      // the raw "x would close at the quote of row c, but the # of row d isn't quoted
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\ty\nc\t"\nd\tz #1\n')).toEqual([
+        ["sample", "description"],
+        ["a", '"x'],
+        ["b", "y"],
+        ["c", '"'],
+        ["d", "z #1"],
+      ]);
+    });
+
+    it("should read a quoted field in the format of formatPhenodata()", () => {
+      expect(service.parsePhenodata('a\t"x\ty"\tz\n"p""q"\t"r\ns"\n')).toEqual([
+        ["a", "x\ty", "z"],
+        ['p"q', "r\ns"],
+      ]);
     });
   });
 
