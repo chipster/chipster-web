@@ -1,8 +1,11 @@
 import { HttpHeaders } from "@angular/common/http";
 import { Injectable, signal } from "@angular/core";
-import { jwtDecode } from "jwt-decode";
+import { InvalidTokenError, jwtDecode } from "jwt-decode";
 import { BehaviorSubject, Observable, Subject } from "rxjs";
 import ParsedToken from "./parsed-token";
+
+// the roles claim is a string of roles separated by this, see AuthTokens.ROLES_DELIMITER in the auth service
+const ROLES_DELIMITER = " ";
 
 @Injectable({ providedIn: "root" })
 export class TokenService {
@@ -140,22 +143,40 @@ export class TokenService {
     return this.validUntil;
   }
 
+  /**
+   * Decode the payload of a JWS token. Throws an InvalidTokenError if the token can't be decoded or
+   * its payload lacks the claims that the getters rely on: without them hasRole() would throw and
+   * isTokenValid() would never be true while getToken() still returns the token.
+   */
+  private static parseToken(token: string): { parsedToken: ParsedToken; exp: Date; roles: string[] } {
+    const parsedToken: ParsedToken = jwtDecode(token);
+    if (!Number.isFinite(parsedToken.exp)) {
+      throw new InvalidTokenError("Invalid token specified: exp is missing or not a number");
+    }
+    if (typeof parsedToken.roles !== "string") {
+      throw new InvalidTokenError("Invalid token specified: roles is missing or not a string");
+    }
+    return {
+      parsedToken,
+      exp: new Date(parsedToken.exp * 1000),
+      roles: parsedToken.roles.split(ROLES_DELIMITER).filter((role) => role.length > 0),
+    };
+  }
+
   setAuthToken(token: string): void {
     // decode before changing anything, so that a malformed token keeps the current one and its timer
-    const parsedToken: ParsedToken = token != null ? jwtDecode(token) : null;
+    const parsed = token != null ? TokenService.parseToken(token) : null;
 
     this.cancelExpiry();
 
-    if (parsedToken != null) {
-      const expString = parsedToken.exp;
-      const expSeconds = parseInt(expString, 10);
-      const exp = new Date(expSeconds * 1000);
+    if (parsed != null) {
+      const { parsedToken, exp, roles } = parsed;
 
       localStorage.setItem(this.KEY_TOKEN, token);
       this.username = parsedToken.sub;
       this.name = parsedToken.name;
       this.validUntil = exp;
-      this.roles = parsedToken.roles;
+      this.roles = roles;
 
       this.scheduleExpiry();
     } else {

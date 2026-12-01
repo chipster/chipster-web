@@ -1,6 +1,8 @@
 export default class ParsedToken {
-  exp: string;
+  // seconds since the epoch
+  exp: number;
   sub: string;
   name: string;
-  roles: string[];
+  // the roles separated by spaces, e.g. "client admin"
+  roles: string;
 }

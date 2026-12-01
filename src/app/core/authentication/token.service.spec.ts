@@ -4,13 +4,16 @@ import { TokenService } from "./token.service";
 
 // an unsigned JWS: jwtDecode() only decodes the payload
 function token(validSeconds: number): string {
-  const base64url = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const payload = {
+  return tokenWithPayload({
     sub: "jaas/user",
     name: "User",
-    roles: ["client"],
-    exp: String(Math.floor(Date.now() / 1000) + validSeconds),
-  };
+    roles: "client",
+    exp: Math.floor(Date.now() / 1000) + validSeconds,
+  });
+}
+
+function tokenWithPayload(payload: object): string {
+  const base64url = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return base64url({ alg: "none" }) + "." + base64url(payload) + ".";
 }
 
@@ -73,6 +76,36 @@ describe("TokenService", () => {
 
     vi.advanceTimersByTime(61_000);
     expect(loggedIn()).toBeFalsy();
+  });
+
+  it("reads the roles from the space-separated roles claim", () => {
+    const exp = Math.floor(Date.now() / 1000) + 60;
+
+    service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client admin", exp }));
+    expect(service.hasRole("client")).toBe(true);
+    expect(service.hasRole("admin")).toBe(true);
+    expect(service.hasRole("")).toBe(false);
+
+    service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client", exp }));
+    expect(service.hasRole("client")).toBe(true);
+    expect(service.hasRole("admin")).toBe(false);
+    // not a substring match
+    expect(service.hasRole("lie")).toBe(false);
+  });
+
+  it("rejects a token whose payload lacks the exp or roles claims", () => {
+    const exp = Math.floor(Date.now() / 1000) + 60;
+
+    expect(() => service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client" }))).toThrow(/exp/);
+    expect(() =>
+      service.setAuthToken(tokenWithPayload({ sub: "jaas/user", roles: "client", exp: String(exp) })),
+    ).toThrow(/exp/);
+    expect(() => service.setAuthToken(tokenWithPayload({ sub: "jaas/user", exp }))).toThrow(/roles/);
+
+    expect(service.getToken()).toBeNull();
+    expect(service.isLoggedIn()).toBeFalsy();
+    expect(service.tokenHasExpired()).toBeFalsy();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("schedules one expiry timer at a time, for the latest token", () => {
