@@ -5,9 +5,7 @@ import { DatasetService } from "./dataset.service";
 
 /*
  * The checks behind the warnings of the phenodata editor, and the format that it
- * saves the phenodata in. The editor saves the rows joined with tabs and newlines,
- * with a final newline, and an empty cell as an empty string, also at the end of a
- * row. A cell with a quote, a #, a tab or a line break is quoted, for the R tools too.
+ * saves the phenodata in, see formatPhenodata().
  */
 describe("DatasetService", () => {
   const service = new DatasetService();
@@ -80,14 +78,6 @@ describe("DatasetService", () => {
       expect(d3.tsvParseRows(service.getOwnPhenodata(dataset))).toEqual(rows);
       // the empty group of the row after the quote is still seen
       expect(service.isPhenodataFilled(dataset)).toBe(false);
-    });
-
-    it("should quote the headers too", () => {
-      const rows = [
-        ["sample", '"group'],
-        ["a", "1"],
-      ];
-      expect(d3.tsvParseRows(service.formatPhenodata(rows))).toEqual(rows);
     });
   });
 

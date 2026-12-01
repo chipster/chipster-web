@@ -100,7 +100,7 @@ export class DatasetService {
    */
   formatPhenodata(rows: (string | null | undefined)[][]): string {
     const formatCell = (cell: string | null | undefined) => {
-      const value = String(cell ?? "");
+      const value = cell ?? "";
       return /["'#\t\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
     };
     return rows.map((row) => row.map(formatCell).join("\t")).join("\n") + "\n";
