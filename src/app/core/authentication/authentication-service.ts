@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { User } from "chipster-js-common";
+import { InvalidTokenError } from "jwt-decode";
 import log from "loglevel";
 import { Observable, of as observableOf } from "rxjs";
 import { catchError, map, mergeMap, tap } from "rxjs/operators";
@@ -33,7 +34,17 @@ export class AuthenticationService {
       localStorage.clear();
       token = null;
     }
-    this.saveToken(token);
+    try {
+      this.saveToken(token);
+    } catch (e) {
+      if (!(e instanceof InvalidTokenError)) {
+        throw e;
+      }
+      // a garbled JWS would otherwise show a blank page on every reload
+      log.warn("can't decode the token from the local storage. Clearing local storage...", e);
+      localStorage.clear();
+      this.saveToken(null);
+    }
   }
 
   // Do the authentication here based on userid and password
