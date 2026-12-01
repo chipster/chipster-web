@@ -5,6 +5,8 @@ import type { Dataset, Job, Label, Session } from "chipster-js-common";
 import { jwtDecode } from "jwt-decode";
 import { parse } from "yaml";
 
+// the app's own code, Playwright transpiles it like the test files
+import { parsePhenodata } from "../src/app/shared/utilities/phenodata-tsv";
 import type { PageErrors } from "./fixtures";
 import { USER_STATE } from "./login";
 
@@ -171,9 +173,9 @@ export async function getDatasets(api: Api, sessionId: string): Promise<Dataset[
 }
 
 /*
- * The rows of the own phenodata of a dataset on the server, split into cells.
+ * The own phenodata.tsv of a dataset on the server, as text.
  */
-export async function getPhenodataRows(api: Api, sessionId: string, datasetId: string): Promise<string[][]> {
+export async function getPhenodataContent(api: Api, sessionId: string, datasetId: string): Promise<string> {
   const response = await api.get("session-db", `/sessions/${sessionId}/datasets/${datasetId}`);
   expect(response.ok(), `get dataset ${response.status()}`).toBe(true);
   const dataset: Dataset = await response.json();
@@ -181,11 +183,15 @@ export async function getPhenodataRows(api: Api, sessionId: string, datasetId: s
   if (phenodata == null) {
     throw new Error(`dataset ${datasetId} has no phenodata.tsv`);
   }
-  // only the final newline, trimEnd() would take the empty cells of the last row too
-  return phenodata.content
-    .replace(/\n$/, "")
-    .split("\n")
-    .map((line) => line.split("\t"));
+  return phenodata.content;
+}
+
+/*
+ * The rows of the own phenodata of a dataset on the server, split into cells
+ * like the app reads them: a quoted cell is unquoted.
+ */
+export async function getPhenodataRows(api: Api, sessionId: string, datasetId: string): Promise<string[][]> {
+  return parsePhenodata(await getPhenodataContent(api, sessionId, datasetId));
 }
 
 // changes some fields of the dataset, which the page learns about from the dataset event

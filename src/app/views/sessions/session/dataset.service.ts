@@ -1,9 +1,9 @@
 import { Injectable } from "@angular/core";
 import { Dataset, PhenodataUtils } from "chipster-js-common";
 import MetadataFile from "chipster-js-common/lib/model/metadata-file";
-import * as d3 from "d3";
 import log from "loglevel";
 import { v4 as uuidv4 } from "uuid";
+import { formatPhenodata, parsePhenodata } from "../../../shared/utilities/phenodata-tsv";
 import UtilsService from "../../../shared/utilities/utils";
 
 export interface Sample {
@@ -81,8 +81,22 @@ export class DatasetService {
     if (!this.hasOwnPhenodata(dataset)) {
       return null;
     }
-    const allRows = d3.tsvParseRows(this.getOwnPhenodata(dataset));
+    const allRows = this.parsePhenodata(this.getOwnPhenodata(dataset));
     return allRows.length > 0 ? allRows : null;
+  }
+
+  /**
+   * The rows of a phenodata.tsv content, see parsePhenodata() in phenodata-tsv.ts.
+   */
+  parsePhenodata(content: string): string[][] {
+    return parsePhenodata(content);
+  }
+
+  /**
+   * The phenodata.tsv content of the rows, see formatPhenodata() in phenodata-tsv.ts.
+   */
+  formatPhenodata(rows: (string | null | undefined)[][]): string {
+    return formatPhenodata(rows);
   }
 
   removeMetadataFile(dataset: Dataset, metadataName: string) {
