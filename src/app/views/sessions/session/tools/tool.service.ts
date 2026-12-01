@@ -8,6 +8,7 @@ import { SessionData } from "../../../../model/session/session-data";
 import { ConfigService } from "../../../../shared/services/config.service";
 import { TsvService } from "../../../../shared/services/tsv.service";
 import { TypeTagService } from "../../../../shared/services/typetag.service";
+import { parsePhenodata } from "../../../../shared/utilities/phenodata-tsv";
 import { GetSessionDataService } from "../get-session-data.service";
 import { SelectionOption } from "../SelectionOption";
 import { SelectedToolWithInputs } from "./ToolSelection";
@@ -269,8 +270,7 @@ export class ToolService {
 
   getMetadataColumns(phenodatas: Array<string>) {
     const headers = phenodatas.reduce(
-      (allColumns: string[], phenodataString: string) =>
-        allColumns.concat(this.tsvService.getTSVHeaders(phenodataString)),
+      (allColumns: string[], phenodataString: string) => allColumns.concat(parsePhenodata(phenodataString)[0] ?? []),
       [],
     );
 

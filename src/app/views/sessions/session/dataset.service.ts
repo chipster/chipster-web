@@ -3,6 +3,7 @@ import { Dataset, PhenodataUtils } from "chipster-js-common";
 import MetadataFile from "chipster-js-common/lib/model/metadata-file";
 import log from "loglevel";
 import { v4 as uuidv4 } from "uuid";
+import { formatPhenodata, parsePhenodata } from "../../../shared/utilities/phenodata-tsv";
 import UtilsService from "../../../shared/utilities/utils";
 
 export interface Sample {
@@ -85,119 +86,17 @@ export class DatasetService {
   }
 
   /**
-   * The rows of a phenodata.tsv content, split into cells. A final line break
-   * doesn't start a row, and an empty content has no rows.
-   *
-   * The content is read in the format of formatPhenodata() when it is in that
-   * format: every cell that has a double quote or a # is a quoted field, which
-   * starts with a quote and runs over tabs and line breaks to its closing quote
-   * (one that isn't doubled and is followed by a tab, a line break or the end of
-   * the content), and its doubled quotes are made single again. Otherwise the
-   * quotes are text like any other character and a cell ends at the next tab or
-   * line break. That is the format of the phenodata that the tools write: they
-   * read the phenodata with read.table(), which unquotes the cells, and write
-   * their output phenodata with write.table(quote = FALSE), so a cell that the
-   * app had quoted starts with a raw quote again. d3.tsvParseRows would read such
-   * a cell as a quoted field that runs to the next quote or to the end of the
-   * content and swallow the following cells and rows. A raw content whose quotes
-   * happen to form quoted fields, e.g. a cell "x and a later cell 5", is still
-   * read as quoted.
+   * The rows of a phenodata.tsv content, see parsePhenodata() in phenodata-tsv.ts.
    */
   parsePhenodata(content: string): string[][] {
-    return this.parseTsv(content, true) ?? this.parseTsv(content, false);
+    return parsePhenodata(content);
   }
 
   /**
-   * The rows of the content, with the quoted fields unquoted when `quoted`. Null
-   * when `quoted` and the content isn't in the format of formatPhenodata().
-   */
-  private parseTsv(content: string, quoted: boolean): string[][] | null {
-    const rows: string[][] = [];
-    let row: string[] = [];
-    let i = 0;
-    while (i < content.length) {
-      if (quoted && content[i] === '"') {
-        const closingQuote = this.findClosingQuote(content, i + 1);
-        if (closingQuote < 0) {
-          return null;
-        }
-        row.push(content.slice(i + 1, closingQuote).replace(/""/g, '"'));
-        i = closingQuote + 1;
-      } else {
-        let end = i;
-        while (end < content.length && !this.isSeparator(content[end])) {
-          end++;
-        }
-        const cell = content.slice(i, end);
-        if (quoted && /["#]/.test(cell)) {
-          return null;
-        }
-        row.push(cell);
-        i = end;
-      }
-      if (i >= content.length) {
-        rows.push(row);
-      } else if (content[i] === "\t") {
-        i++;
-      } else {
-        // a line break: \n, \r or \r\n
-        i += content[i] === "\r" && content[i + 1] === "\n" ? 2 : 1;
-        rows.push(row);
-        row = [];
-      }
-    }
-    return rows;
-  }
-
-  /**
-   * The index of the quote that closes a quoted field whose content starts at
-   * `from`, or -1 if the field isn't well-formed: a quote inside it that isn't
-   * doubled or doesn't end the field, or no closing quote at all.
-   */
-  private findClosingQuote(content: string, from: number): number {
-    for (let i = from; i < content.length; i++) {
-      if (content[i] === '"') {
-        if (content[i + 1] === '"') {
-          i++;
-        } else if (i + 1 >= content.length || this.isSeparator(content[i + 1])) {
-          return i;
-        } else {
-          return -1;
-        }
-      }
-    }
-    return -1;
-  }
-
-  private isSeparator(char: string): boolean {
-    return char === "\t" || char === "\n" || char === "\r";
-  }
-
-  /**
-   * The phenodata.tsv content of the rows, the headers first, with a final newline.
-   * An empty cell (also null or undefined) is an empty string.
-   *
-   * A cell that contains a double quote, a #, a tab or a line break is put in
-   * double quotes, and its double quotes are doubled. Otherwise the readers would
-   * take the quote as the start of a quoted field that runs to the next quote, over
-   * the following cells and rows: parsePhenodata() here (a double quote at the start
-   * of a cell, when it has a closing quote), read.delim() and read.table() in the
-   * tools (a double quote anywhere).
-   * read.table() also cuts a cell at a # that isn't in quotes. d3.tsvFormatRows
-   * would quote only the double quotes, tabs and line breaks.
-   *
-   * A single quote isn't quoted, although read.table() with its default quote
-   * argument takes it as a quote character too: several tools read the phenodata
-   * with quote = "" (e.g. merge-pheno-and-data.R), which keeps the double quotes in
-   * the cell as text. A cell like "patient's" would get literal quotes in their
-   * outputs, whereas the apostrophe itself passes through them unchanged.
+   * The phenodata.tsv content of the rows, see formatPhenodata() in phenodata-tsv.ts.
    */
   formatPhenodata(rows: (string | null | undefined)[][]): string {
-    const formatCell = (cell: string | null | undefined) => {
-      const value = cell ?? "";
-      return /["#\t\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
-    };
-    return rows.map((row) => row.map(formatCell).join("\t")).join("\n") + "\n";
+    return formatPhenodata(rows);
   }
 
   removeMetadataFile(dataset: Dataset, metadataName: string) {

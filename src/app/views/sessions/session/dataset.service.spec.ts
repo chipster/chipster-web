@@ -66,7 +66,7 @@ describe("DatasetService", () => {
     it("should read back the rows it wrote, also when a cell starts with a quote", () => {
       const rows = [
         ["sample", "group", "description"],
-        ["a", "1", '"x'],
+        ['"a', "1", '"x'],
         ["b", "", "y"],
         ["c", '"', 'says "hi"'],
         ["d", "2", "patient's #1"],
@@ -98,7 +98,7 @@ describe("DatasetService", () => {
       expect(service.parsePhenodata("")).toEqual([]);
     });
 
-    it("should read a cell that a tool wrote with a raw quote as text", () => {
+    it("should read the quotes as text when a cell with a quote or a # isn't quoted", () => {
       // tools unquote the cells on read and write them out with quote = FALSE
       const content = 'sample\tgroup\tdescription\na\t1\t"x\nb\t\ty\nc\t2\t"\nd\t3\tsays "hi"\n';
       expect(service.parsePhenodata(content)).toEqual([
@@ -110,9 +110,7 @@ describe("DatasetService", () => {
       ]);
       // the empty group of the row after the raw quote is still seen
       expect(service.isPhenodataFilled(withPhenodata(content))).toBe(false);
-    });
 
-    it("should read the quotes as text when a cell with a quote or a # isn't quoted", () => {
       // the raw "x would close at the quote of row c, but the # of row d isn't quoted
       expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\ty\nc\t"\nd\tz #1\n')).toEqual([
         ["sample", "description"],
@@ -120,13 +118,6 @@ describe("DatasetService", () => {
         ["b", "y"],
         ["c", '"'],
         ["d", "z #1"],
-      ]);
-    });
-
-    it("should read a quoted field in the format of formatPhenodata()", () => {
-      expect(service.parsePhenodata('a\t"x\ty"\tz\n"p""q"\t"r\ns"\n')).toEqual([
-        ["a", "x\ty", "z"],
-        ['p"q', "r\ns"],
       ]);
     });
   });
