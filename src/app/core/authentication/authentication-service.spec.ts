@@ -61,6 +61,10 @@ describe("AuthenticationService", () => {
     expectStartLoggedOutWithClearedStorage("abc.def");
   });
 
+  it("starts logged out and clears the local storage when the stored token's payload is null", () => {
+    expectStartLoggedOutWithClearedStorage(tokenWithPayload(null));
+  });
+
   it("starts logged out and clears the local storage when the stored token has no roles claim", () => {
     const exp = Math.floor(Date.now() / 1000) + 60;
     expectStartLoggedOutWithClearedStorage(tokenWithPayload({ sub: "jaas/user", exp }));
