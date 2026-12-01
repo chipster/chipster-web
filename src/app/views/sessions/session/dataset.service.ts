@@ -89,19 +89,24 @@ export class DatasetService {
    * The phenodata.tsv content of the rows, the headers first, with a final newline.
    * An empty cell (also null or undefined) is an empty string.
    *
-   * A cell that contains a double quote, a single quote, a #, a tab or a line break
-   * is put in double quotes, and its double quotes are doubled. Otherwise the
-   * readers would take a quote as the start of a quoted field that runs to the next
-   * quote, over the following cells and rows: d3.tsvParseRows here (a double quote
-   * at the start of a cell), read.delim() in the tools (a double quote anywhere)
-   * and read.table() (a double or a single quote anywhere). read.table() also cuts
-   * a cell at a # that isn't in quotes. d3.tsvFormatRows would quote only the
-   * double quotes, tabs and line breaks.
+   * A cell that contains a double quote, a #, a tab or a line break is put in
+   * double quotes, and its double quotes are doubled. Otherwise the readers would
+   * take the quote as the start of a quoted field that runs to the next quote, over
+   * the following cells and rows: d3.tsvParseRows here (a double quote at the start
+   * of a cell), read.delim() and read.table() in the tools (a double quote anywhere).
+   * read.table() also cuts a cell at a # that isn't in quotes. d3.tsvFormatRows
+   * would quote only the double quotes, tabs and line breaks.
+   *
+   * A single quote isn't quoted, although read.table() with its default quote
+   * argument takes it as a quote character too: several tools read the phenodata
+   * with quote = "" (e.g. merge-pheno-and-data.R), which keeps the double quotes in
+   * the cell as text. A cell like "patient's" would get literal quotes in their
+   * outputs, whereas the apostrophe itself passes through them unchanged.
    */
   formatPhenodata(rows: (string | null | undefined)[][]): string {
     const formatCell = (cell: string | null | undefined) => {
       const value = cell ?? "";
-      return /["'#\t\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+      return /["#\t\n\r]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
     };
     return rows.map((row) => row.map(formatCell).join("\t")).join("\n") + "\n";
   }

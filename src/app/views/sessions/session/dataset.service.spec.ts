@@ -52,7 +52,7 @@ describe("DatasetService", () => {
       ).toBe("sample\tgroup\tdescription\na\t1\t\nb\t\t\n");
     });
 
-    it("should quote a cell with a quote, a #, a tab or a line break, and double its double quotes", () => {
+    it("should quote a cell with a double quote, a #, a tab or a line break, not one with a single quote", () => {
       expect(
         service.formatPhenodata([
           ["sample", "description"],
@@ -61,7 +61,7 @@ describe("DatasetService", () => {
           ["a\tb", "c\nd"],
           ["e\rf", "plain text"],
         ]),
-      ).toBe('sample\tdescription\n"""x"\t"says ""hi"""\n"patient\'s"\t"z #1"\n"a\tb"\t"c\nd"\n"e\rf"\tplain text\n');
+      ).toBe('sample\tdescription\n"""x"\t"says ""hi"""\npatient\'s\t"z #1"\n"a\tb"\t"c\nd"\n"e\rf"\tplain text\n');
     });
 
     it("should read back the rows it wrote, also when a cell starts with a quote", () => {
