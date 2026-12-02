@@ -27,22 +27,15 @@ export class AuthenticationService {
   }
 
   init() {
-    let token = this.tokenService.getToken();
-    if (token != null && !token.includes(".")) {
-      // probably old UUID token, clear everything from local storage
-      log.info("found a token from the local storage, but it's not a JWS token. Clearing local storage...");
-      localStorage.clear();
-      token = null;
-    }
     try {
-      this.saveToken(token);
+      this.saveToken(this.tokenService.getToken());
     } catch (e) {
       if (!(e instanceof InvalidTokenError)) {
         throw e;
       }
-      // a garbled JWS would otherwise show a blank page on every reload
-      log.warn("can't decode the token from the local storage. Clearing local storage...", e);
-      localStorage.clear();
+      // an old UUID token or a garbled JWS would otherwise show a blank page on every reload
+      log.warn("can't use the token from the local storage. Clearing local storage...", e);
+      this.tokenService.clear();
       this.saveToken(null);
     }
   }

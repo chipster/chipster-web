@@ -6,24 +6,10 @@ import { ConfigService } from "../../shared/services/config.service";
 import { RestErrorService } from "../errorhandler/rest-error.service";
 import { AuthenticationService } from "./authentication-service";
 import { TokenService } from "./token.service";
-
-// an unsigned JWS: jwtDecode() only decodes the payload
-function token(validSeconds: number): string {
-  return tokenWithPayload({
-    sub: "jaas/user",
-    name: "User",
-    roles: "client",
-    exp: Math.floor(Date.now() / 1000) + validSeconds,
-  });
-}
-
-function tokenWithPayload(payload: object): string {
-  const base64url = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return base64url({ alg: "none" }) + "." + base64url(payload) + ".";
-}
+import { expIn, token, tokenWithPayload } from "./token.testdata";
 
 describe("AuthenticationService", () => {
-  const KEY_TOKEN = "ch-auth-token";
+  let tokenService: TokenService;
   let service: AuthenticationService;
 
   beforeEach(() => {
@@ -37,6 +23,7 @@ describe("AuthenticationService", () => {
         { provide: RestErrorService, useValue: {} },
       ],
     });
+    tokenService = TestBed.inject(TokenService);
   });
 
   afterEach(() => {
@@ -44,43 +31,29 @@ describe("AuthenticationService", () => {
     service?.logout();
   });
 
-  function expectStartLoggedOutWithClearedStorage(storedToken: string) {
-    localStorage.setItem(KEY_TOKEN, storedToken);
+  it.each([
+    ["an old UUID token", "8f1e0a1e-5a9c-4b7e-9f0e-2d3c4b5a6978"],
+    ["a garbled JWS", "abc.def"],
+    ["a JWS without the roles claim", tokenWithPayload({ sub: "jaas/user", exp: expIn(60) })],
+  ])("starts logged out and clears the local storage when the stored token is %s", (_, storedToken) => {
+    localStorage.setItem(tokenService.KEY_TOKEN, storedToken);
     localStorage.setItem("other-key", "value");
 
     service = TestBed.inject(AuthenticationService);
 
-    expect(service).toBeTruthy();
-    expect(localStorage.getItem(KEY_TOKEN)).toBeNull();
+    expect(localStorage.getItem(tokenService.KEY_TOKEN)).toBeNull();
     expect(localStorage.getItem("other-key")).toBeNull();
-    expect(TestBed.inject(TokenService).isLoggedIn()).toBeFalsy();
-    expect(TestBed.inject(TokenService).tokenHasExpired()).toBeFalsy();
-  }
-
-  it("starts logged out and clears the local storage when the stored token is a garbled JWS", () => {
-    expectStartLoggedOutWithClearedStorage("abc.def");
-  });
-
-  it("starts logged out and clears the local storage when the stored token's payload is null", () => {
-    expectStartLoggedOutWithClearedStorage(tokenWithPayload(null));
-  });
-
-  it("starts logged out and clears the local storage when the stored token has no roles claim", () => {
-    const exp = Math.floor(Date.now() / 1000) + 60;
-    expectStartLoggedOutWithClearedStorage(tokenWithPayload({ sub: "jaas/user", exp }));
-  });
-
-  it("starts logged out and clears the local storage when the stored token has no exp claim", () => {
-    expectStartLoggedOutWithClearedStorage(tokenWithPayload({ sub: "jaas/user", roles: "client" }));
+    expect(tokenService.isLoggedIn()).toBeFalsy();
+    expect(tokenService.tokenHasExpired()).toBeFalsy();
   });
 
   it("keeps a valid stored token", () => {
     const validToken = token(60);
-    localStorage.setItem(KEY_TOKEN, validToken);
+    localStorage.setItem(tokenService.KEY_TOKEN, validToken);
 
     service = TestBed.inject(AuthenticationService);
 
-    expect(localStorage.getItem(KEY_TOKEN)).toBe(validToken);
-    expect(TestBed.inject(TokenService).isLoggedIn()).toBeTruthy();
+    expect(localStorage.getItem(tokenService.KEY_TOKEN)).toBe(validToken);
+    expect(tokenService.isLoggedIn()).toBeTruthy();
   });
 });

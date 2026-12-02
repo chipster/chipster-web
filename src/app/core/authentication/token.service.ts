@@ -148,7 +148,7 @@ export class TokenService {
    * its payload lacks the claims that the getters rely on: without them hasRole() would throw and
    * isTokenValid() would never be true while getToken() still returns the token.
    */
-  private static parseToken(token: string): { parsedToken: ParsedToken; exp: Date; roles: string[] } {
+  private static parseToken(token: string): ParsedToken {
     const parsedToken: ParsedToken = jwtDecode(token);
     // jwtDecode() returns whatever JSON the payload holds, e.g. null
     if (parsedToken == null || typeof parsedToken !== "object") {
@@ -163,27 +163,21 @@ export class TokenService {
     if (typeof parsedToken.roles !== "string") {
       throw new InvalidTokenError("Invalid token specified: roles is missing or not a string");
     }
-    return {
-      parsedToken,
-      exp: new Date(parsedToken.exp * 1000),
-      roles: parsedToken.roles.split(ROLES_DELIMITER).filter((role) => role.length > 0),
-    };
+    return parsedToken;
   }
 
   setAuthToken(token: string): void {
     // decode before changing anything, so that a malformed token keeps the current one and its timer
-    const parsed = token != null ? TokenService.parseToken(token) : null;
+    const parsedToken = token != null ? TokenService.parseToken(token) : null;
 
     this.cancelExpiry();
 
-    if (parsed != null) {
-      const { parsedToken, exp, roles } = parsed;
-
+    if (parsedToken != null) {
       localStorage.setItem(this.KEY_TOKEN, token);
       this.username = parsedToken.sub;
       this.name = parsedToken.name;
-      this.validUntil = exp;
-      this.roles = roles;
+      this.validUntil = new Date(parsedToken.exp * 1000);
+      this.roles = parsedToken.roles.split(ROLES_DELIMITER).filter((role) => role.length > 0);
 
       this.scheduleExpiry();
     } else {
