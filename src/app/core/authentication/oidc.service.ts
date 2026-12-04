@@ -148,8 +148,9 @@ export class OidcService {
         },
         error: (err) => {
           let message = "failed to complete OIDC login";
-          // the server's error body, or the message of an unusable token
-          const detail = err.error ?? err.message;
+          // the server's text error body, or the message of an unusable token or a network failure,
+          // whose error is a ProgressEvent
+          const detail = typeof err.error === "string" ? err.error : err.message;
           if (detail != null) {
             message += " (" + detail + ")";
           }

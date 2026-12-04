@@ -56,6 +56,16 @@ describe("OidcService", () => {
     expect(restErrorService.showError).not.toHaveBeenCalled();
   });
 
+  it("shows the error's message, not its body, when the auth service can't be reached", () => {
+    service.completeAuthentication();
+    httpTesting.expectOne("http://auth/oidc/loginSessionComplete").error(new ProgressEvent("error"));
+
+    expect(routeService.navigateAbsolute).not.toHaveBeenCalled();
+    const message: string = restErrorService.showError.mock.calls[0][0];
+    expect(message).toMatch(/^failed to complete OIDC login \(/);
+    expect(message).not.toContain("[object");
+  });
+
   it("shows an error instead of navigating when the login completes with an unusable token", () => {
     service.completeAuthentication();
     httpTesting.expectOne("http://auth/oidc/loginSessionComplete").flush(GARBLED_TOKEN);
