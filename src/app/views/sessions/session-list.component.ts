@@ -199,13 +199,10 @@ export class SessionListComponent implements OnInit, OnDestroy {
 
   subscribeToEvents(): void {
     // start listening for remote changes
-    this.tokenService
-      .getUsername$()
-      .pipe(
-        tap((username) => this.userEventService.connect(username, this.userEventData)),
-        mergeMap(() => this.userEventService.getRuleStream()),
-        takeUntil(this.unsubscribe),
-      )
+    this.userEventService.connect(this.tokenService.getUsername(), this.userEventData);
+    this.userEventService
+      .getRuleStream()
+      .pipe(takeUntil(this.unsubscribe))
       .subscribe({
         next: (wsEvent: WsEvent) => {
           this.updateSessions();

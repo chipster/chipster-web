@@ -44,10 +44,10 @@ export class TokenService {
     return userId;
   }
 
+  /** Log out: clear the local storage and forget the user, notifying the views like setAuthToken() does. */
   clear(): void {
     localStorage.clear();
-    this.cancelExpiry();
-    this.tokenVersion.update((v) => v + 1);
+    this.setAuthToken(null);
   }
 
   getHttpBasicHeader(username: string, password: string) {
@@ -224,12 +224,12 @@ export class TokenService {
     return this.isTokenValid();
   }
 
-  isTokenValid() {
+  isTokenValid(): boolean {
     // Dates are stored and compared in UTC, but Date.toString() converts to local time
-    return this.getToken() && this.getValidUntil() > new Date();
+    return this.getToken() != null && this.getValidUntil() > new Date();
   }
 
-  tokenHasExpired() {
-    return this.getToken() && !this.isTokenValid();
+  tokenHasExpired(): boolean {
+    return this.getToken() != null && !this.isTokenValid();
   }
 }

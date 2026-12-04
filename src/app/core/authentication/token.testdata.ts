@@ -1,4 +1,7 @@
-// test tokens for token.service.spec.ts and authentication-service.spec.ts
+// test tokens for token.service.spec.ts, authentication-service.spec.ts and oidc.service.spec.ts
+
+/** A JWS that jwtDecode() can't decode */
+export const GARBLED_TOKEN = "abc.def";
 
 /** The exp claim of a token that expires in validSeconds: seconds since the epoch */
 export function expIn(validSeconds: number): number {
