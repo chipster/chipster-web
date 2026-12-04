@@ -1,8 +1,11 @@
 import { HttpHeaders } from "@angular/common/http";
 import { Injectable, signal } from "@angular/core";
-import { jwtDecode } from "jwt-decode";
+import { InvalidTokenError, jwtDecode } from "jwt-decode";
 import { BehaviorSubject, Observable, Subject } from "rxjs";
 import ParsedToken from "./parsed-token";
+
+// the roles claim is a string of roles separated by this, see AuthTokens.ROLES_DELIMITER in the auth service
+const ROLES_DELIMITER = " ";
 
 @Injectable({ providedIn: "root" })
 export class TokenService {
@@ -41,10 +44,10 @@ export class TokenService {
     return userId;
   }
 
+  /** Log out: clear the local storage and forget the user, notifying the views like setAuthToken() does. */
   clear(): void {
     localStorage.clear();
-    this.cancelExpiry();
-    this.tokenVersion.update((v) => v + 1);
+    this.setAuthToken(null);
   }
 
   getHttpBasicHeader(username: string, password: string) {
@@ -140,22 +143,41 @@ export class TokenService {
     return this.validUntil;
   }
 
+  /**
+   * Decode the payload of a JWS token. Throws an InvalidTokenError if the token can't be decoded or
+   * its payload lacks the claims that the getters rely on: without them hasRole() would throw and
+   * isTokenValid() would never be true while getToken() still returns the token.
+   */
+  private static parseToken(token: string): ParsedToken {
+    const parsedToken: ParsedToken = jwtDecode(token);
+    // jwtDecode() returns whatever JSON the payload holds, e.g. null
+    if (parsedToken == null || typeof parsedToken !== "object") {
+      throw new InvalidTokenError("Invalid token specified: payload is not an object");
+    }
+    if (typeof parsedToken.sub !== "string" || parsedToken.sub.length === 0) {
+      throw new InvalidTokenError("Invalid token specified: sub is missing or not a string");
+    }
+    if (!Number.isFinite(parsedToken.exp)) {
+      throw new InvalidTokenError("Invalid token specified: exp is missing or not a number");
+    }
+    if (typeof parsedToken.roles !== "string") {
+      throw new InvalidTokenError("Invalid token specified: roles is missing or not a string");
+    }
+    return parsedToken;
+  }
+
   setAuthToken(token: string): void {
     // decode before changing anything, so that a malformed token keeps the current one and its timer
-    const parsedToken: ParsedToken = token != null ? jwtDecode(token) : null;
+    const parsedToken = token != null ? TokenService.parseToken(token) : null;
 
     this.cancelExpiry();
 
     if (parsedToken != null) {
-      const expString = parsedToken.exp;
-      const expSeconds = parseInt(expString, 10);
-      const exp = new Date(expSeconds * 1000);
-
       localStorage.setItem(this.KEY_TOKEN, token);
       this.username = parsedToken.sub;
       this.name = parsedToken.name;
-      this.validUntil = exp;
-      this.roles = parsedToken.roles;
+      this.validUntil = new Date(parsedToken.exp * 1000);
+      this.roles = parsedToken.roles.split(ROLES_DELIMITER).filter((role) => role.length > 0);
 
       this.scheduleExpiry();
     } else {
@@ -202,12 +224,12 @@ export class TokenService {
     return this.isTokenValid();
   }
 
-  isTokenValid() {
+  isTokenValid(): boolean {
     // Dates are stored and compared in UTC, but Date.toString() converts to local time
-    return this.getToken() && this.getValidUntil() > new Date();
+    return this.getToken() != null && this.getValidUntil() > new Date();
   }
 
-  tokenHasExpired() {
-    return this.getToken() && !this.isTokenValid();
+  tokenHasExpired(): boolean {
+    return this.getToken() != null && !this.isTokenValid();
   }
 }

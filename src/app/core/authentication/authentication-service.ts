@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { User } from "chipster-js-common";
+import { InvalidTokenError } from "jwt-decode";
 import log from "loglevel";
 import { Observable, of as observableOf } from "rxjs";
 import { catchError, map, mergeMap, tap } from "rxjs/operators";
@@ -26,14 +27,16 @@ export class AuthenticationService {
   }
 
   init() {
-    let token = this.tokenService.getToken();
-    if (token != null && !token.includes(".")) {
-      // probably old UUID token, clear everything from local storage
-      log.info("found a token from the local storage, but it's not a JWS token. Clearing local storage...");
-      localStorage.clear();
-      token = null;
+    try {
+      this.saveToken(this.tokenService.getToken());
+    } catch (e) {
+      if (!(e instanceof InvalidTokenError)) {
+        throw e;
+      }
+      // an old UUID token or a garbled JWS would otherwise show a blank page on every reload
+      log.warn("can't use the token from the local storage. Clearing local storage...", e);
+      this.tokenService.clear();
     }
-    this.saveToken(token);
   }
 
   // Do the authentication here based on userid and password
@@ -92,17 +95,16 @@ export class AuthenticationService {
             },
           );
         }),
+        // throws on an unusable token, which keeps the current one
+        tap((response: string) => this.tokenService.setAuthToken(response)),
       )
       .subscribe({
-        next: (response: string) => {
-          this.tokenService.setAuthToken(response);
-        },
         error: (error: any) => {
           if (error.status === 403) {
             log.info("got forbidden when trying to refresh token, stopping periodic token refresh");
             this.stopTokenRefresh();
           } else {
-            log.info("refresh token failed", error.status, error.statusText);
+            log.warn("refresh token failed, keeping the current token", error);
           }
         },
       });

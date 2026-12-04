@@ -2,7 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import log from "loglevel";
 import { Observable } from "rxjs";
-import { map, mergeMap, share } from "rxjs/operators";
+import { map, mergeMap, share, tap } from "rxjs/operators";
 import { ConfigService } from "../../shared/services/config.service";
 import { NewsService } from "../../shared/services/news.service";
 import { RouteService } from "../../shared/services/route.service";
@@ -133,12 +133,14 @@ export class OidcService {
           // return this.httpClient.delete(loginSessionUrl, { body: json, responseType: "text", withCredentials: true });
           // return this.httpClient.delete(loginSessionUrl, { responseType: "text", withCredentials: true });
         }),
-      )
-      .subscribe({
-        next: (chipsterToken) => {
+        // in the pipe rather than in next, so that an unusable token goes to the error handler below
+        tap((chipsterToken) => {
           log.info("save chipster token");
           this.tokenService.setAuthToken(chipsterToken);
-
+        }),
+      )
+      .subscribe({
+        next: () => {
           this.newsService.updateNews();
 
           log.info("navigate to return url", returnUrl);
@@ -146,9 +148,11 @@ export class OidcService {
         },
         error: (err) => {
           let message = "failed to complete OIDC login";
-          if (err.error != null) {
-            //
-            message += " (" + err.error + ")";
+          // the server's text error body, or the message of an unusable token or a network failure,
+          // whose error is a ProgressEvent
+          const detail = typeof err.error === "string" ? err.error : err.message;
+          if (detail != null) {
+            message += " (" + detail + ")";
           }
 
           this.restErrorService.showError(message, err);
