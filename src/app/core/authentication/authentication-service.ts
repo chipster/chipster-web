@@ -36,7 +36,6 @@ export class AuthenticationService {
       // an old UUID token or a garbled JWS would otherwise show a blank page on every reload
       log.warn("can't use the token from the local storage. Clearing local storage...", e);
       this.tokenService.clear();
-      this.saveToken(null);
     }
   }
 
@@ -96,17 +95,16 @@ export class AuthenticationService {
             },
           );
         }),
+        // throws on an unusable token, which keeps the current one
+        tap((response: string) => this.tokenService.setAuthToken(response)),
       )
       .subscribe({
-        next: (response: string) => {
-          this.tokenService.setAuthToken(response);
-        },
         error: (error: any) => {
           if (error.status === 403) {
             log.info("got forbidden when trying to refresh token, stopping periodic token refresh");
             this.stopTokenRefresh();
           } else {
-            log.info("refresh token failed", error.status, error.statusText);
+            log.warn("refresh token failed, keeping the current token", error);
           }
         },
       });

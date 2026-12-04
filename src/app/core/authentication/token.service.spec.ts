@@ -39,6 +39,22 @@ describe("TokenService", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("forgets the user and notifies the subscribers when cleared", () => {
+    const changes: boolean[] = [];
+    service.getTokenChanged().subscribe((valid) => changes.push(valid));
+    service.setAuthToken(token(60));
+    expect(service.hasRole("client")).toBeTruthy();
+
+    service.clear();
+
+    expect(service.getToken()).toBeNull();
+    expect(service.getUsername()).toBeNull();
+    expect(service.getName()).toBeNull();
+    expect(service.getValidUntil()).toBeNull();
+    expect(service.hasRole("client")).toBeFalsy();
+    expect(changes).toEqual([true, false]);
+  });
+
   it("notifies of the expiry of a token that is valid for longer than setTimeout's maximum delay", () => {
     const loggedIn = computed(() => service.isLoggedIn());
     const days = 24 * 60 * 60;
