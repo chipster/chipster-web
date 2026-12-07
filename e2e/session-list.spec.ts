@@ -19,6 +19,7 @@ import {
   getApi,
   getDatasets,
   getSession,
+  getSessionResponse,
   jobsOfFiles,
   labelNamesAndColors,
   labelsOfFiles,
@@ -107,7 +108,7 @@ test.describe(() => {
 
   test("a session is deleted in the sessions list after a confirmation", async ({ page, api, sessionId }, testInfo) => {
     const name = `e2e ${testInfo.title}`;
-    const sessionStatus = async () => (await api.get("session-db", `/sessions/${sessionId}`)).status();
+    const sessionStatus = async () => (await getSessionResponse(api, sessionId)).status();
 
     await page.goto("/sessions");
     const row = sessionRow(page, name);
@@ -293,7 +294,7 @@ test("an example session opens as a temporary copy in the sessions list", async 
     // leaving the copy without changes deletes it
     await page.locator("#navbar").getByRole("link", { name: "Sessions" }).click();
     await expect(page).toHaveURL(/\/sessions$/);
-    await expect.poll(async () => (await api.get("session-db", `/sessions/${copyId}`)).status()).toBe(404);
+    await expect.poll(async () => (await getSessionResponse(api, copyId)).status()).toBe(404);
     await waitForDevCheck(page);
   } finally {
     // close the page first, the app would react to the deletion of the sessions it lists
@@ -304,7 +305,7 @@ test("an example session opens as a temporary copy in the sessions list", async 
       const deleted = await owner.delete("session-db", `/sessions/${exampleId}`);
       expect(deleted.ok(), `delete the example session: ${deleted.status()}`).toBe(true);
       // gone also from the users that it was shared to, the rule for everyone doesn't keep it
-      expect((await api.get("session-db", `/sessions/${exampleId}`)).status()).toBe(404);
+      expect((await getSessionResponse(api, exampleId)).status()).toBe(404);
     } finally {
       try {
         /*
@@ -526,7 +527,7 @@ shareTest(
     await expect(shared.sharedToUser).toHaveCount(0);
     await expect(shared.ownSession).toHaveCount(0);
     await expect.poll(() => ruleUsernames(shared.sharer, shared)).not.toContain(api.userId);
-    expect((await api.get("session-db", `/sessions/${shared.sessionId}`)).status()).toBe(403);
+    expect((await getSessionResponse(api, shared.sessionId)).status()).toBe(403);
 
     // only the pending share is gone from the sharer's list
     await expect(shared.pendingShare).toHaveCount(0);
@@ -585,7 +586,7 @@ shareTest.describe(() => {
       await expect(modal).toBeHidden();
       await expect(shared.sharerOwnSession).toHaveCount(0);
       await expect.poll(() => ruleUsernames(api, shared)).toEqual([api.userId]);
-      expect((await shared.sharer.get("session-db", `/sessions/${shared.sessionId}`)).status()).toBe(403);
+      expect((await getSessionResponse(shared.sharer, shared.sessionId)).status()).toBe(403);
       await waitForDevCheck(shared.sharerPage);
 
       // the user's list has followed the event of the sharer's rule, and the session still opens
@@ -620,7 +621,7 @@ shareTest.describe(() => {
       await expect(modal).toBeHidden();
       await expect(shared.sharerOwnSession).toHaveCount(0);
       await expect(shared.pendingShare).toHaveCount(0);
-      await expect.poll(async () => (await api.get("session-db", `/sessions/${shared.sessionId}`)).status()).toBe(404);
+      await expect.poll(async () => (await getSessionResponse(api, shared.sessionId)).status()).toBe(404);
 
       // the user's list has followed the event of the user's rule
       await expect(shared.sharedToUser).toHaveCount(0);

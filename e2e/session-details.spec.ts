@@ -1,7 +1,7 @@
 import { Route } from "@playwright/test";
 
 import { expect, fillWhenRendered, test, waitForDevCheck } from "./fixtures";
-import { getSession, openSession } from "./session-api";
+import { getSession, getSessionResponse, openSession } from "./session-api";
 
 /*
  * The session details in the session view: the name and the notes, changed in the modals of the
@@ -121,11 +121,15 @@ test.describe("temporary session", () => {
     await page.locator("#navbar").getByRole("link", { name: "Sessions" }).click();
     await expect(page).toHaveURL(/\/sessions$/);
 
+    // route.continue() returns when the request is on its way, so wait for the rename to finish before
+    // checking it
+    const renamed = page.waitForResponse(
+      (response) => response.request().method() === "PUT" && sessionUrl(new URL(response.url())),
+    );
     await Promise.all(held.map((route) => route.continue()));
     await page.unroute(sessionUrl);
-    await expect
-      .poll(async () => (await api.get("session-db", `/sessions/${sessionId}`)).status(), "the session is kept")
-      .toBe(200);
+    await renamed;
+    await expect.poll(async () => (await getSessionResponse(api, sessionId)).status(), "the session is kept").toBe(200);
     await expect.poll(async () => (await getSession(api, sessionId)).state).toBe("READY");
     expect((await getSession(api, sessionId)).name).toBe("renamed temporary session");
   });

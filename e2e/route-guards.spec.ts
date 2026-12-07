@@ -2,7 +2,7 @@ import { Page } from "@playwright/test";
 
 import { expect, fillWhenRendered, test } from "./fixtures";
 import { EXTERNAL_AUTH_DIR, submitLoginForm } from "./login";
-import { createDataset, datasetNode, getSession, openSession } from "./session-api";
+import { createDataset, datasetNode, getSession, getSessionResponse, openSession } from "./session-api";
 
 /*
  * The route guards: the login redirect of AuthGuard and the question that
@@ -75,7 +75,7 @@ test.describe("modified temporary session", () => {
       await expect(page).toHaveURL(/\/sessions$/);
 
       // discarding deletes the user's rule, and session-db deletes a session that has no rules left
-      await expect.poll(async () => (await api.get("session-db", `/sessions/${sessionId}`)).status()).toBe(404);
+      await expect.poll(async () => (await getSessionResponse(api, sessionId)).status()).toBe(404);
     });
   });
 });

@@ -118,8 +118,17 @@ export async function findSessions(api: Api, name: string): Promise<Session[]> {
   return ((await response.json()) as Session[]).filter((s) => s.name === name);
 }
 
+/*
+ * Read a session without changing it. Without "?preview", session-db stores the session's accessed
+ * time by writing back the whole session that it loaded at the start of the GET, so a read of the
+ * test that runs at the same time as a PUT of the app would undo the PUT, e.g. a rename.
+ */
+export async function getSessionResponse(api: Api, sessionId: string): Promise<APIResponse> {
+  return api.get("session-db", `/sessions/${sessionId}?preview`);
+}
+
 export async function getSession(api: Api, sessionId: string): Promise<Session> {
-  const response = await api.get("session-db", `/sessions/${sessionId}`);
+  const response = await getSessionResponse(api, sessionId);
   expect(response.ok()).toBe(true);
   return response.json();
 }
