@@ -6,6 +6,7 @@ import {
   createDataset,
   createJob,
   datasetNode,
+  getPhenodataContent,
   getPhenodataRows,
   openSession,
   TEST_JOB,
@@ -82,6 +83,34 @@ test("phenodata cell edits are saved to the dataset", async ({ page, api, sessio
       ["chip.b", "b.cel", "treated", "changed"],
     ]);
   await expect(table.getByText("Group column contains empty values")).toBeHidden();
+  await waitForDevCheck(page);
+});
+
+test("a cell that starts with a quote is saved quoted and doesn't take the rows after it", async ({
+  page,
+  api,
+  sessionId,
+}) => {
+  const [datasetId, table] = await openPhenodata(page, api, sessionId, PHENODATA);
+
+  await cell(table, 0, 3).click();
+  await page.keyboard.type('"x');
+  await page.keyboard.press("Enter");
+
+  // quoted, for the app and the R tools, which would take the raw "x and the rows after it as one cell
+  await expect
+    .poll(async () => getPhenodataContent(api, sessionId, datasetId))
+    .toBe('sample\toriginal_name\tgroup\tdescription\nchip.a\ta.cel\t\t"""x"\nchip.b\tb.cel\t\tsecond\n');
+  // the groups of both rows are still empty
+  await expect(table.getByText("Group column contains empty values")).toBeVisible();
+
+  // a rebuild of the table reads the saved phenodata back as it was
+  await visualizationTab(page, "Details").click();
+  await visualizationTab(page, "Phenodata").click();
+  await expectTable(table, [
+    ["chip.a", "a.cel", "", '"x'],
+    ["chip.b", "b.cel", "", "second"],
+  ]);
   await waitForDevCheck(page);
 });
 

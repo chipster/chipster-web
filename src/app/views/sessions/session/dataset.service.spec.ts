@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DatasetService } from "./dataset.service";
 
 /*
- * The checks behind the warnings of the phenodata editor. The editor saves the
- * rows joined with tabs and newlines, with a final newline, and an empty cell as
- * an empty string, also at the end of a row.
+ * The checks behind the warnings of the phenodata editor, and the format that it
+ * saves the phenodata in, see formatPhenodata().
  */
 describe("DatasetService", () => {
   const service = new DatasetService();
@@ -38,6 +37,111 @@ describe("DatasetService", () => {
       expect(service.hasGroupColumn(noPhenodata)).toBe(false);
       expect(service.hasGroupColumn({} as Dataset)).toBe(false);
       expect(service.hasGroupColumn(withPhenodata(""))).toBe(false);
+    });
+  });
+
+  describe("formatPhenodata", () => {
+    it("should join the cells with tabs and the rows with newlines, with a final newline", () => {
+      expect(
+        service.formatPhenodata([
+          ["sample", "group", "description"],
+          ["a", "1", ""],
+          ["b", null, undefined],
+        ]),
+      ).toBe("sample\tgroup\tdescription\na\t1\t\nb\t\t\n");
+    });
+
+    it("should quote a cell with a double quote, a #, a tab or a line break, not one with a single quote", () => {
+      expect(
+        service.formatPhenodata([
+          ["sample", "description"],
+          ['"x', 'says "hi"'],
+          ["patient's", "z #1"],
+          ["a\tb", "c\nd"],
+          ["e\rf", "plain text"],
+        ]),
+      ).toBe('sample\tdescription\n"""x"\t"says ""hi"""\npatient\'s\t"z #1"\n"a\tb"\t"c\nd"\n"e\rf"\tplain text\n');
+    });
+
+    it("should read back the rows it wrote, also when a cell starts with a quote", () => {
+      const rows = [
+        ["sample", "group", "description"],
+        ['"a', "1", '"x'],
+        ["b", "", "y"],
+        ["c", '"', 'says "hi"'],
+        ["d", "2", "patient's #1"],
+        ["e", "3", "a\tb\nc"],
+      ];
+      const dataset = withPhenodata(service.formatPhenodata(rows));
+
+      expect(service.parsePhenodata(service.getOwnPhenodata(dataset))).toEqual(rows);
+      // the empty group of the row after the quote is still seen
+      expect(service.isPhenodataFilled(dataset)).toBe(false);
+    });
+  });
+
+  describe("parsePhenodata", () => {
+    it("should split the rows and cells, also with CRLF line breaks and without a final one", () => {
+      expect(service.parsePhenodata("sample\tgroup\na\t1\t\nb\t\t\n")).toEqual([
+        ["sample", "group"],
+        ["a", "1", ""],
+        ["b", "", ""],
+      ]);
+      expect(service.parsePhenodata("sample\tgroup\r\na\t1\r\n")).toEqual([
+        ["sample", "group"],
+        ["a", "1"],
+      ]);
+      expect(service.parsePhenodata("sample\tgroup\na\t1")).toEqual([
+        ["sample", "group"],
+        ["a", "1"],
+      ]);
+      expect(service.parsePhenodata("")).toEqual([]);
+    });
+
+    it("should keep an empty last cell without a final line break", () => {
+      expect(service.parsePhenodata("sample\tgroup\na\t")).toEqual([
+        ["sample", "group"],
+        ["a", ""],
+      ]);
+      expect(service.parsePhenodata("a\t")).toEqual([["a", ""]]);
+    });
+
+    it("should read the quotes as text when a cell with a quote or a # isn't quoted", () => {
+      // tools unquote the cells on read and write them out with quote = FALSE
+      const content = 'sample\tgroup\tdescription\na\t1\t"x\nb\t\ty\nc\t2\t"\nd\t3\tsays "hi"\n';
+      expect(service.parsePhenodata(content)).toEqual([
+        ["sample", "group", "description"],
+        ["a", "1", '"x'],
+        ["b", "", "y"],
+        ["c", "2", '"'],
+        ["d", "3", 'says "hi"'],
+      ]);
+      // the empty group of the row after the raw quote is still seen
+      expect(service.isPhenodataFilled(withPhenodata(content))).toBe(false);
+
+      // the raw "x would close at the quote of row c, but the # of row d isn't quoted
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\ty\nc\t"\nd\tz #1\n')).toEqual([
+        ["sample", "description"],
+        ["a", '"x'],
+        ["b", "y"],
+        ["c", '"'],
+        ["d", "z #1"],
+      ]);
+    });
+
+    it("should read raw quotes that pair across rows as text when the raw rows have the columns", () => {
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\t5"\nc\ty\n')).toEqual([
+        ["sample", "description"],
+        ["a", '"x'],
+        ["b", '5"'],
+        ["c", "y"],
+      ]);
+      // a quoted line break of the app's format, whose raw rows don't have the columns
+      expect(service.parsePhenodata('sample\tdescription\na\t"x\nb\t5"\nc\n')).toEqual([
+        ["sample", "description"],
+        ["a", "x\nb\t5"],
+        ["c"],
+      ]);
     });
   });
 

@@ -56,11 +56,6 @@ export class TsvService {
     );
   }
 
-  getTSVHeaders(tsv: string): string[] {
-    const parsedTSV: string[][] = d3.tsvParseRows(tsv);
-    return parsedTSV != null && parsedTSV.length > 0 ? parsedTSV[0] : [];
-  }
-
   getTSV2FileHeadersForParameter(sessionId: string, dataset: Dataset): Observable<Array<string>> {
     return this.getTSVFile(sessionId, dataset, MAX_HEADER_LENGTH).pipe(
       map((tsvFile: TSVFile) => tsvFile.headers.headers),
