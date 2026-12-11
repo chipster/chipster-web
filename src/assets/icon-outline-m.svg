@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72.79 72.79">
+  <!--
+    TEMPORARY for the design variant ?nav=m: icon-outline.svg, but the blue dot in a lighter
+    blue than the navigation bar of M, #006fe6
+  -->
+  <circle cx="28.96" cy="14.33" r="14.33" fill="#fff" />
+  <circle cx="18.86" cy="50.37" r="18.86" fill="#fff" />
+  <circle cx="55.76" cy="37.09" r="17.03" fill="#fff" />
+  <circle cx="28.96" cy="14.33" r="12.21" fill="#fcc35d" />
+  <circle cx="18.86" cy="50.37" r="16.74" fill="#218cff" />
+  <circle cx="55.76" cy="37.09" r="14.91" fill="#e95a1c" />
+</svg>

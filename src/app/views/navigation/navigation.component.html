@@ -1,5 +1,5 @@
 @if (appNameReady()) {
-  <nav class="navbar navbar-expand-sm navbar-light" id="navbar">
+  <nav class="navbar navbar-expand-sm navbar-light" id="navbar" [class]="navStyle + ' ' + iconStyle">
     <div class="container-fluid">
       <button
         class="navbar-toggler"
@@ -15,18 +15,62 @@
         <ul class="navbar-nav me-auto">
           <li class="nav-item">
             <a
-              class="nav-link"
+              class="nav-link brand-link"
               [routerLink]="routerLinkHome"
               routerLinkActive="active"
               [routerLinkActiveOptions]="{ exact: true }">
+              <span class="brand-mark">
+                <img class="brand-icon" [src]="brandIconSrc" alt="" />
+              </span>
               {{ appName() }}
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" [routerLink]="routerLinkAnalyze" routerLinkActive="active">Analyze</a>
+            <a class="nav-link nav-primary" [routerLink]="routerLinkAnalyze" routerLinkActive="active">Analyze</a>
           </li>
-          <li class="nav-item">
-            <a class="nav-link" [routerLink]="routerLinkSessions" routerLinkActive="active">Sessions</a>
+          <!--
+            A split button like ng-bootstrap's "Split me": the link still goes to the session list, the
+            toggle next to it opens the dropdown. The dropdown covers both, so that the menu opens under
+            the link and not under the toggle.
+          -->
+          <li
+            class="nav-item dropdown d-flex sessions-split"
+            ngbDropdown
+            (openChange)="onSessionsMenuOpenChange($event)">
+            <a
+              class="nav-link nav-primary"
+              [class.sessions-link]="isLoggedIn()"
+              [routerLink]="routerLinkSessions"
+              routerLinkActive="active">
+              Sessions
+            </a>
+            @if (isLoggedIn()) {
+              <button
+                type="button"
+                class="nav-link dropdown-toggle-split sessions-toggle"
+                ngbDropdownToggle
+                id="sessionsDropdown"
+                aria-label="Your sessions"
+                title="Your sessions"></button>
+              <div ngbDropdownMenu aria-labelledby="sessionsDropdown" class="dropdown-menu sessions-menu">
+                @if (sessionsMenuLoading()) {
+                  <span class="dropdown-item-text text-muted">
+                    <i class="fas fa-circle-notch fa-spin fa-fw" aria-hidden="true"></i>
+                    Loading sessions...
+                  </span>
+                } @else if (sessionsMenuError()) {
+                  <span class="dropdown-item-text text-danger">Failed to get the sessions</span>
+                } @else if (sessionsMenuSessions().length === 0) {
+                  <span class="dropdown-item-text text-muted">No sessions</span>
+                } @else {
+                  @for (session of sessionsMenuSessions(); track session.sessionId) {
+                    <a ngbDropdownItem class="text-truncate" [routerLink]="[routerLinkAnalyze, session.sessionId]">
+                      {{ session.name }}
+                    </a>
+                  }
+                }
+              </div>
+            }
           </li>
           <li class="nav-item">
             <a class="nav-link" [routerLink]="routerLinkManual" routerLinkActive="active">Manual</a>

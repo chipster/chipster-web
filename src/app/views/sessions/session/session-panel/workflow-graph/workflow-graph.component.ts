@@ -99,8 +99,11 @@ export class WorkflowGraphComponent implements OnInit, OnChanges, OnDestroy {
   private lastContextMenuEvent: any; // Store the event for context menu handling
   private pendingContextMenuSelection: Dataset[] = null; // Pending selection for context menu
 
-  // private readonly primaryColor = "#007bff"; // bootstap primary
-  private readonly primaryColor = "#006fe6"; // bootstrap primary darken 5%
+  /*
+   * The color of the selected files, defined in styles.scss. It works only in styles: an SVG
+   * attribute like stroke doesn't read CSS variables, so the strokes are styles too.
+   */
+  private readonly selectionColor = "var(--ch-selection-color)";
   private selectedDatasetSourceJob: Job;
 
   // actually selected datasets
@@ -664,8 +667,8 @@ export class WorkflowGraphComponent implements OnInit, OnChanges, OnDestroy {
       .attr("stroke-width", "2")
       .attr("pointer-events", "all")
       //  .style("fill", d => d.color)
-      .style("fill", (d) => (this.isSelectedDataset(d.dataset) ? this.primaryColor : "white"))
-      .attr("stroke", (d) => (this.isSelectedDataset(d.dataset) ? this.primaryColor : d.color))
+      .style("fill", (d) => (this.isSelectedDataset(d.dataset) ? this.selectionColor : "white"))
+      .style("stroke", (d) => (this.isSelectedDataset(d.dataset) ? this.selectionColor : d.color))
 
       .style("opacity", (d) => WorkflowGraphComponent.getOpacity(!this.filter || this.filter.has(d.datasetId)))
       .on("mouseover", function (event, d) {
@@ -832,10 +835,10 @@ export class WorkflowGraphComponent implements OnInit, OnChanges, OnDestroy {
       .attr("width", this.nodeWidth)
       .attr("height", this.nodeHeight)
       // stroke and stroke width added
-      .attr("stroke", (d) => (this.isSelectedDataset(d.dataset) ? this.primaryColor : d.color))
+      .style("stroke", (d) => (this.isSelectedDataset(d.dataset) ? this.selectionColor : d.color))
       .attr("stroke-width", "3")
       .attr("pointer-events", "all")
-      .style("fill", (d) => (this.isSelectedDataset(d.dataset) ? this.primaryColor : "white"))
+      .style("fill", (d) => (this.isSelectedDataset(d.dataset) ? this.selectionColor : "white"))
       .style("opacity", (d) =>
         WorkflowGraphComponent.getOpacity(!this.searchEnabled || (this.filter && this.filter.has(d.datasetId))),
       )

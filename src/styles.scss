@@ -2,6 +2,98 @@
 @import "bootstrap-custom";
 
 /*
+The color of selected things: the active tool, category and table row, and the selected files of
+the workflow graph, which reads it in workflow-graph.component.ts. And the colors of the panels
+of .chipster-highlight, like Files and Tools, and of the page behind them, which the gutters
+between the panels of the session (session.component.less) have too.
+*/
+:root {
+  --ch-page-bg: #fff;
+  --ch-selection-color: #{$primary};
+  --ch-highlight-bg: #f7f7f9;
+  --ch-highlight-border: #e1e1e8;
+}
+
+body {
+  background-color: var(--ch-page-bg);
+}
+
+// TEMPORARY for comparing the design variants of the navigation bar, see navigation.component.ts
+:root.nav-f {
+  --ch-selection-color: #12437a;
+  // a light tint of the hue of the navigation bar
+  --ch-highlight-bg: #f3f6fa;
+  --ch-highlight-border: #d9e1eb;
+}
+
+// the colors of noppe.rahtiapp.fi: dark-blue, med-blue, light-blue and cyan
+:root.nav-h {
+  --ch-page-bg: #d6ddf2;
+  --ch-selection-color: #151d77;
+  --ch-highlight-bg: #e5ebf9;
+  --ch-highlight-border: #bcc3d8;
+
+  /*
+   * Run, Add file and the other green buttons. The cyan of Noppe, #54a4bb, darkened for a
+   * contrast of 4.5:1 with the white text. The green check marks of text-success stay.
+   */
+  .btn-success {
+    --bs-btn-bg: #3a7e92;
+    --bs-btn-border-color: #3a7e92;
+    --bs-btn-hover-bg: #326f81;
+    --bs-btn-hover-border-color: #326f81;
+    --bs-btn-active-bg: #2b6070;
+    --bs-btn-active-border-color: #2b6070;
+    --bs-btn-disabled-bg: #3a7e92;
+    --bs-btn-disabled-border-color: #3a7e92;
+    --bs-btn-focus-shadow-rgb: 58, 126, 146;
+  }
+}
+
+:root.nav-j {
+  --ch-selection-color: #165397;
+  // the same tint as in nav-f
+  --ch-highlight-bg: #f3f6fa;
+  --ch-highlight-border: #d9e1eb;
+}
+
+:root.nav-k {
+  --ch-selection-color: #2a4caa;
+  // a light tint of the hue of the navigation bar
+  --ch-highlight-bg: #f3f5fa;
+  --ch-highlight-border: #d9deeb;
+}
+
+:root.nav-m {
+  --ch-selection-color: #006fe6;
+  // a light tint of the hue of the navigation bar
+  --ch-highlight-bg: #f3f6fa;
+  --ch-highlight-border: #d9e1eb;
+}
+
+:root.nav-n {
+  --ch-selection-color: #0b6e4f;
+  // a light tint of the hue of the navigation bar
+  --ch-highlight-bg: #f2f7f5;
+  --ch-highlight-border: #d5e3dd;
+}
+
+:root.nav-i {
+  --ch-selection-color: #43474d;
+  --ch-highlight-bg: #f5f5f6;
+  --ch-highlight-border: #dfe0e2;
+}
+
+.list-group {
+  --bs-list-group-active-bg: var(--ch-selection-color);
+  --bs-list-group-active-border-color: var(--ch-selection-color);
+}
+
+.table {
+  --bs-table-active-bg: var(--ch-selection-color);
+}
+
+/*
 Custom element component hosts default to display:inline. Left inline, they share a single
 inline formatting context, which lets a heavy reflow elsewhere (e.g. the PDF viewer's
 dynamic height) stretch an earlier host's box and push the layout down. Make the structural
@@ -34,8 +126,8 @@ ch-session {
 
 .chipster-highlight {
   padding: 12px;
-  background-color: #f7f7f9;
-  border: 1px solid #e1e1e8;
+  background-color: var(--ch-highlight-bg);
+  border: 1px solid var(--ch-highlight-border);
   border-radius: 4px;
   margin-bottom: 12px;
 }

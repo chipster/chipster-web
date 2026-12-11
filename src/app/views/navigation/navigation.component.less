@@ -2,11 +2,376 @@
   margin-bottom: 10px;
 }
 
+/*
+ * The look of the navigation bar, as custom properties that the rules below use. The rules use
+ * #navbar, because the global .nav-item a.nav-link.active in styles.scss styles the active entry.
+ */
 #navbar {
-  background-color: #f7f7f9 !important;
-  border-bottom: 1px solid #e1e1e8;
+  --nav-bg: #f7f7f9;
+  --nav-border: #e1e1e8;
+  --nav-shadow: none;
+  --nav-color: rgba(0, 0, 0, 0.55);
+  // hovered entries, the primary entries and the app name
+  --nav-color-strong: #212529;
+  --nav-primary-weight: 400;
+  --nav-radius: 0.375rem 0.375rem 0 0;
+  --nav-hover-bg: rgba(0, 0, 0, 0.1);
+  // the part of the Sessions split button that isn't under the mouse
+  --nav-hover-bg-light: rgba(0, 0, 0, 0.05);
+  --nav-divider: rgba(0, 0, 0, 0.2);
+  --nav-active-color: #000;
+  --nav-active-bg: transparent;
+  --nav-active-hover-bg: var(--nav-hover-bg);
+  --nav-active-split-bg: var(--nav-hover-bg-light);
+  --nav-active-bar: #006fe6;
+  --nav-active-bar-width: 3px;
+
+  background-color: var(--nav-bg) !important;
+  border-bottom: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow);
 }
 
-.navbar-brand {
-  font-size: 30px;
+// DESIGN VARIANTS, for comparison, only one stays
+
+// A: white, active entry as a soft blue pill
+#navbar.nav-a {
+  --nav-bg: #fff;
+  --nav-border: #e6e8eb;
+  --nav-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  --nav-color: #5c6670;
+  --nav-primary-weight: 500;
+  --nav-radius: 999px;
+  --nav-hover-bg: rgba(0, 0, 0, 0.06);
+  --nav-hover-bg-light: rgba(0, 0, 0, 0.035);
+  --nav-divider: rgba(0, 0, 0, 0.15);
+  --nav-active-color: #0058b8;
+  --nav-active-bg: rgba(0, 111, 230, 0.1);
+  --nav-active-hover-bg: rgba(0, 111, 230, 0.16);
+  --nav-active-split-bg: var(--nav-active-bg);
+  --nav-active-bar-width: 0;
+
+  .navbar-nav {
+    gap: 0.15rem;
+  }
+}
+
+/*
+ * D, E, F, G, H, I, J, K, M, N: square entries, the navigation bar a little lower, and the active entry marked
+ * with a bar on the bottom edge of the navigation bar, a little apart from the highlight
+ */
+#navbar.nav-d,
+#navbar.nav-e,
+#navbar.nav-f,
+#navbar.nav-g,
+#navbar.nav-h,
+#navbar.nav-i,
+#navbar.nav-j,
+#navbar.nav-k,
+#navbar.nav-m,
+#navbar.nav-n {
+  --bs-navbar-padding-y: 0.25rem;
+  --nav-primary-weight: 500;
+  --nav-radius: 0.375rem;
+  --nav-active-bar-width: 0;
+
+  a.nav-link.active:not(.brand-link)::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    // the padding of the navbar and its border
+    bottom: calc(-1 * var(--bs-navbar-padding-y) - 1px);
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background-color: var(--nav-active-bar);
+  }
+}
+
+// D: light blue tint
+#navbar.nav-d {
+  --nav-bg: #e8f0fa;
+  --nav-border: #d2deee;
+  --nav-color: #4a5568;
+  --nav-color-strong: #1a2433;
+  --nav-hover-bg: rgba(0, 60, 130, 0.08);
+  --nav-hover-bg-light: rgba(0, 60, 130, 0.045);
+  --nav-divider: rgba(0, 60, 130, 0.2);
+  --nav-active-color: #1a2433;
+  --nav-active-bar: #006fe6;
+}
+
+// E: medium slate, the yellow of the icon as the active bar
+#navbar.nav-e {
+  --nav-bg: #44566c;
+  --nav-border: #44566c;
+  --nav-color: rgba(255, 255, 255, 0.8);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// F: deep blue, the yellow of the icon as the active bar
+#navbar.nav-f {
+  --nav-bg: #12437a;
+  --nav-border: #12437a;
+  --nav-color: rgba(255, 255, 255, 0.8);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// G: medium neutral grey, the lightest that keeps the light text readable, the yellow of the icon as the active bar
+#navbar.nav-g {
+  --nav-bg: #5a5f66;
+  --nav-border: #5a5f66;
+  --nav-color: rgba(255, 255, 255, 0.85);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.12);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.06);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// H: the deep indigo of noppe.rahtiapp.fi, oklch(0.3 0.15 269.8), the yellow of the icon as the active bar
+#navbar.nav-h {
+  --nav-bg: #151d77;
+  --nav-border: #151d77;
+  --nav-color: rgba(255, 255, 255, 0.8);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// I: like F, but a neutral charcoal instead of the blue
+#navbar.nav-i {
+  --nav-bg: #43474d;
+  --nav-border: #43474d;
+  --nav-color: rgba(255, 255, 255, 0.8);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// J: like F, but a lighter blue
+#navbar.nav-j {
+  --nav-bg: #165397;
+  --nav-border: #165397;
+  --nav-color: rgba(255, 255, 255, 0.85);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// K: like J, but a warmer blue, as light as the blue of J
+#navbar.nav-k {
+  --nav-bg: #2a4caa;
+  --nav-border: #2a4caa;
+  --nav-color: rgba(255, 255, 255, 0.85);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+/*
+ * M: like K, but the blue of the blue dot of the icon, #006fe6, which is also the primary color.
+ * White text on it has a contrast of only 4.75:1, so the text is white, not translucent, and the
+ * highlight darkens instead of lightening, which would bring the contrast below 4.5:1.
+ */
+#navbar.nav-m {
+  --nav-bg: #006fe6;
+  --nav-border: #006fe6;
+  --nav-color: #fff;
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(0, 0, 0, 0.15);
+  --nav-hover-bg-light: rgba(0, 0, 0, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.35);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+// N: a deep green like the banks use, the yellow of the icon as the active bar
+#navbar.nav-n {
+  --nav-bg: #0b6e4f;
+  --nav-border: #0b6e4f;
+  --nav-color: rgba(255, 255, 255, 0.85);
+  --nav-color-strong: #fff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.13);
+  --nav-hover-bg-light: rgba(255, 255, 255, 0.07);
+  --nav-divider: rgba(255, 255, 255, 0.3);
+  --nav-active-color: #fff;
+  --nav-active-bar: #fcc35d;
+}
+
+#navbar .nav-link {
+  position: relative;
+  color: var(--nav-color);
+  border-radius: var(--nav-radius);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--nav-color-strong);
+    background-color: var(--nav-hover-bg);
+  }
+}
+
+#navbar .nav-primary {
+  font-weight: var(--nav-primary-weight);
+}
+
+#navbar a.nav-link.active {
+  color: var(--nav-active-color);
+  background-color: var(--nav-active-bg);
+  border-radius: var(--nav-radius);
+  border-bottom: var(--nav-active-bar-width) solid var(--nav-active-bar);
+
+  &:hover {
+    background-color: var(--nav-active-hover-bg);
+  }
+}
+
+// the app name with the icon: highlighted on hover like the other entries, but not marked when active
+#navbar a.nav-link.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-right: 0.75rem;
+  color: var(--nav-color-strong);
+  font-weight: 600;
+  font-size: 1.1rem;
+  background: none;
+  border: 0;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--nav-hover-bg);
+  }
+}
+
+.brand-mark {
+  display: flex;
+}
+
+.brand-icon {
+  height: 1.5rem;
+  width: auto;
+}
+
+// ICON VARIANTS, for comparison, to make the blue dot of the icon visible on a blue navigation bar
+
+/*
+ * A white ring of 0.7px inside the outline of each dot, drawn in assets/icon-outline.svg: the
+ * colored dots are smaller, so that the gaps between the dots stay. The same size as favicon.svg.
+ */
+#navbar.icon-outline .brand-icon {
+  height: 1.5rem;
+}
+
+#navbar.icon-dark-outline .brand-icon {
+  filter: drop-shadow(1.2px 0 0 #111) drop-shadow(-1.2px 0 0 #111) drop-shadow(0 1.2px 0 #111)
+    drop-shadow(0 -1.2px 0 #111);
+}
+
+// the icon on a white badge
+#navbar.icon-circle .brand-mark,
+#navbar.icon-tile .brand-mark {
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  // no taller in the layout than the icon alone, so that the navigation bar keeps its height
+  margin-block: -0.2rem;
+  background-color: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+
+  .brand-icon {
+    height: 1.3rem;
+  }
+}
+
+#navbar.icon-circle .brand-mark {
+  border-radius: 50%;
+}
+
+#navbar.icon-tile .brand-mark {
+  border-radius: 0.4rem;
+}
+
+/*
+ * The Sessions split button: the link and the toggle are highlighted together, with a divider
+ * between them, and the part under the mouse more strongly. The toggle stays highlighted while
+ * the menu is open.
+ */
+#navbar .sessions-split {
+  .sessions-link {
+    padding-right: 0.4rem;
+  }
+
+  .sessions-toggle {
+    // only the caret, dropdown-toggle-split removes its margin
+    padding-left: 0.4rem;
+    border: 0;
+    // transparent until hovered, so that it doesn't move the caret
+    border-left: 1px solid transparent;
+  }
+
+  // the inner corners are square only when highlighted, so that the active link alone is whole
+  &:hover,
+  &.show {
+    .nav-link {
+      background-color: var(--nav-hover-bg-light);
+    }
+
+    .nav-link.sessions-link {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+
+    .sessions-toggle {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+
+    .sessions-toggle {
+      border-left-color: var(--nav-divider);
+    }
+
+    .nav-link:hover,
+    .sessions-toggle[aria-expanded="true"] {
+      background-color: var(--nav-hover-bg);
+    }
+
+    a.nav-link.active {
+      background-color: var(--nav-active-split-bg);
+
+      &:hover {
+        background-color: var(--nav-active-hover-bg);
+      }
+    }
+  }
+}
+
+// all sessions are listed, so a long list scrolls
+.sessions-menu {
+  max-height: 70vh;
+  max-width: 30rem;
+  overflow-y: auto;
 }
