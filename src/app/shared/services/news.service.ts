@@ -42,8 +42,9 @@ export class NewsService {
   public getAllNews(): Observable<NewsItem[]> {
     return this.configService.getSessionDbUrl().pipe(
       mergeMap((url: string) => {
-        const news = this.httpClient.get<NewsItem[]>(`${url}/news`, this.tokenService.getTokenParams(true));
-        return news;
+        // the news can be read without logging in, but session-db rejects a missing or expired token if it's sent
+        const options = this.tokenService.isLoggedIn() ? this.tokenService.getTokenParams(true) : {};
+        return this.httpClient.get<NewsItem[]>(`${url}/news`, options);
       }),
       map((news: NewsItem[]) => this.sortNews(news)),
     );

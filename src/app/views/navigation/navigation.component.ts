@@ -85,9 +85,7 @@ export class NavigationComponent implements OnInit {
     });
 
     // news
-    if (this.isLoggedIn()) {
-      this.getNews();
-    }
+    this.getNews();
 
     this.newsService.getNewsEvents().subscribe({
       next: () => {
@@ -100,7 +98,8 @@ export class NavigationComponent implements OnInit {
     this.newsService.getAllNews().subscribe({
       next: (newsItems: NewsItem[]) => {
         this.news = newsItems;
-        if (this.news != null && this.news.length > 0) {
+        // the read time is in the user's preferences
+        if (this.isLoggedIn() && this.news != null && this.news.length > 0) {
           this.preferencesService.getNewsReadTime().subscribe({
             next: (lastReadTime: Date) => {
               this.unreadNewsCount.set(
@@ -111,6 +110,10 @@ export class NavigationComponent implements OnInit {
             },
           });
         }
+      },
+      error: (err) => {
+        // the news aren't important enough for an error dialog
+        log.warn("getting the news failed", err);
       },
     });
   }
@@ -148,16 +151,10 @@ export class NavigationComponent implements OnInit {
   }
 
   public openNews() {
-    if (this.isLoggedIn()) {
-      this.dialogModalService.openNewsModal(this.news).subscribe({
-        complete: () => {
-          this.unreadNewsCount.set(0); // Reset the count when news modal is closed
-        },
-      });
-    } else {
-      this.dialogModalService
-        .openNotificationModal("Not logged in", "For now, you need to log in to see the news.")
-        .subscribe();
-    }
+    this.dialogModalService.openNewsModal(this.news).subscribe({
+      complete: () => {
+        this.unreadNewsCount.set(0); // Reset the count when news modal is closed
+      },
+    });
   }
 }
