@@ -25,6 +25,21 @@ test("home page opens", async ({ page }) => {
   await expect(page.locator("#navbar").getByRole("link", { name: "Sessions" })).toBeVisible();
 });
 
+test("the news open without logging in", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/home$/);
+
+  // the link has no href (routerLink=""), so it has no link role
+  await page.locator("ch-navigation a.nav-link").filter({ hasText: "News" }).click();
+
+  const modal = page.getByRole("dialog");
+  await expect(modal.locator(".modal-title")).toHaveText("News");
+  // whatever news the backend has: the list has loaded when it shows items or says there are none
+  await expect(modal.locator("ch-news-item").first().or(modal.getByText("No news yet."))).toBeVisible();
+  // and the unread count is only for logged-in users
+  await expect(page.locator("ch-navigation a.nav-link").filter({ hasText: "News" }).locator(".badge")).toHaveCount(0);
+});
+
 test("logging in opens the session list", async ({ page }) => {
   // the deployment of E2E_AUTH_DIR has other passwords, see login.ts
   test.skip(!!EXTERNAL_AUTH_DIR, "logs in with the default password");
