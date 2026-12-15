@@ -44,7 +44,6 @@ export class NavigationComponent implements OnInit {
   readonly appName = signal("");
   readonly appNameReady = signal(false);
 
-  news: NewsItem[];
   readonly unreadNewsCount = signal<number>(0);
 
   ngOnInit() {
@@ -84,8 +83,10 @@ export class NavigationComponent implements OnInit {
       },
     });
 
-    // news
-    this.getNews();
+    // news, for the unread badge
+    if (this.isLoggedIn()) {
+      this.getNews();
+    }
 
     this.newsService.getNewsEvents().subscribe({
       next: () => {
@@ -96,19 +97,25 @@ export class NavigationComponent implements OnInit {
 
   getNews() {
     this.newsService.getAllNews().subscribe({
-      next: (newsItems: NewsItem[]) => {
-        this.news = newsItems;
+      next: (news: NewsItem[]) => {
         // the read time is in the user's preferences
-        if (this.isLoggedIn() && this.news != null && this.news.length > 0) {
+        if (this.isLoggedIn() && news.length > 0) {
           this.preferencesService.getNewsReadTime().subscribe({
             next: (lastReadTime: Date) => {
               this.unreadNewsCount.set(
-                this.news.filter(
-                  (item) => lastReadTime == null || lastReadTime < this.newsService.getCreateOrModified(item),
+                news.filter(
+                  (item) =>
+                    lastReadTime == null ||
+                    NewsService.toTime(lastReadTime) < NewsService.getCreateOrModifiedTime(item),
                 ).length,
               );
             },
+            error: (err) => {
+              log.warn("getting the news read time failed", err);
+            },
           });
+        } else {
+          this.unreadNewsCount.set(0);
         }
       },
       error: (err) => {
@@ -151,10 +158,11 @@ export class NavigationComponent implements OnInit {
   }
 
   public openNews() {
-    this.dialogModalService.openNewsModal(this.news).subscribe({
-      complete: () => {
-        this.unreadNewsCount.set(0); // Reset the count when news modal is closed
-      },
-    });
+    // the modal marks the news it shows read, so the badge goes when it has done that
+    this.dialogModalService
+      .openNewsModal(() => {
+        this.unreadNewsCount.set(0);
+      })
+      .subscribe();
   }
 }

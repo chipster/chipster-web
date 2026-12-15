@@ -86,16 +86,21 @@ export class NewsService {
   }
 
   public sortNews(news: NewsItem[]): NewsItem[] {
-    return news.sort((a: NewsItem, b: NewsItem) => {
-      const aDate: Date = this.getCreateOrModified(a);
-      const bDate: Date = this.getCreateOrModified(b);
-
-      // Dates come from json and don't contain functions so recreate them
-      return new Date(bDate).getTime() - new Date(aDate).getTime();
-    });
+    return news.sort(
+      (a: NewsItem, b: NewsItem) => NewsService.getCreateOrModifiedTime(b) - NewsService.getCreateOrModifiedTime(a),
+    );
   }
 
-  public getCreateOrModified(news: NewsItem) {
+  public static getCreateOrModified(news: NewsItem): Date {
     return news.modified != null ? news.modified : news.created;
+  }
+
+  public static getCreateOrModifiedTime(news: NewsItem): number {
+    return NewsService.toTime(NewsService.getCreateOrModified(news));
+  }
+
+  // the dates come from json as strings, so compare them as times
+  public static toTime(date: Date): number {
+    return new Date(date).getTime();
   }
 }

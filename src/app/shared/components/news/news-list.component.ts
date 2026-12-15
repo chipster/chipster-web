@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, input, signal } from "@angular/core";
+import { Component, DestroyRef, OnInit, inject, input, output, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import log from "loglevel";
 import { RestErrorService } from "../../../core/errorhandler/rest-error.service";
 import { LoadState } from "../../../model/loadstate";
@@ -16,9 +17,12 @@ export class NewsListComponent implements OnInit {
   private newsService = inject(NewsService);
   private restErrorService = inject(RestErrorService);
   private dialogModalService = inject(DialogModalService);
+  private destroyRef = inject(DestroyRef);
 
   // @Input() news: NewsItem[];
   readonly editable = input(false);
+  // the news that are shown, latest first, each time they have been fetched
+  readonly loaded = output<NewsItem[]>();
   readonly news = signal<NewsItem[]>(undefined);
   readonly state = signal<LoadState>(undefined);
   readonly errorMessage = signal<string>("");
@@ -29,17 +33,22 @@ export class NewsListComponent implements OnInit {
 
   public getNews(): void {
     this.state.set(LoadState.Loading);
-    this.newsService.getAllNews().subscribe({
-      next: (newNews: NewsItem[]) => {
-        this.news.set(newNews);
-        this.state.set(LoadState.Ready);
-      },
-      error: (error) => {
-        log.warn("get news failed", error);
-        this.errorMessage.set("Getting news failed.");
-        this.state.set(LoadState.Fail);
-      },
-    });
+    // a response after the component is gone (the modal closed before the news came) has nowhere to go
+    this.newsService
+      .getAllNews()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (newNews: NewsItem[]) => {
+          this.news.set(newNews);
+          this.state.set(LoadState.Ready);
+          this.loaded.emit(newNews);
+        },
+        error: (error) => {
+          log.warn("get news failed", error);
+          this.errorMessage.set("Getting news failed.");
+          this.state.set(LoadState.Fail);
+        },
+      });
   }
 
   public onAdd() {
