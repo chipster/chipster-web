@@ -110,11 +110,12 @@ export class DialogModalService {
     );
   }
 
-  openNewsModal(news: NewsItem[]) {
+  // markedRead is called when the modal has marked the news read
+  openNewsModal(markedRead: () => void) {
     return this.openObservable(
       (m) => m.NewsModalComponent,
       (modal) => {
-        modal.news.set(news);
+        modal.markedRead.subscribe(markedRead);
       },
       { size: "lg" },
     );

@@ -1,7 +1,7 @@
 import { HttpHeaders } from "@angular/common/http";
 import { Injectable, signal } from "@angular/core";
 import { InvalidTokenError, jwtDecode } from "jwt-decode";
-import { BehaviorSubject, Observable, Subject } from "rxjs";
+import { Observable, Subject } from "rxjs";
 import ParsedToken from "./parsed-token";
 
 // the roles claim is a string of roles separated by this, see AuthTokens.ROLES_DELIMITER in the auth service
@@ -12,8 +12,6 @@ export class TokenService {
   tokenHeader: {};
 
   readonly KEY_TOKEN = "ch-auth-token";
-
-  private username$: BehaviorSubject<string> = new BehaviorSubject(null);
 
   // emit when token changes, true if valid token, false if no or invalid token
   private tokenChanged: Subject<boolean> = new Subject();
@@ -117,7 +115,7 @@ export class TokenService {
 
   getUsername(): string {
     this.tokenVersion();
-    return this.username$.value;
+    return this.username;
   }
 
   /**
@@ -132,10 +130,6 @@ export class TokenService {
   getName(): string {
     this.tokenVersion();
     return this.name;
-  }
-
-  getUsername$() {
-    return this.username$;
   }
 
   getValidUntil(): Date {
@@ -189,7 +183,6 @@ export class TokenService {
       this.roles = [];
     }
     this.tokenVersion.update((v) => v + 1);
-    this.username$.next(this.username);
     this.tokenChanged.next(this.isTokenValid());
   }
 
