@@ -29,7 +29,7 @@ test("the news open without logging in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/home$/);
 
-  // the link has no href (routerLink=""), so it has no link role
+  // the link binds [routerLink]="" (an empty expression, i.e. undefined), so it has no href and no link role
   const newsLink = page.locator("ch-navigation a.nav-link").filter({ hasText: "News" });
   await newsLink.click();
 
