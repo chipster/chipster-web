@@ -62,7 +62,7 @@ export class PdfVisualizationComponent implements OnChanges, OnDestroy {
    */
   public readonly maxShowAllPages = 50;
   // large pdf files may take a long time to render or even freeze the browser
-  private readonly autoShowLimit = 10 * 1024 * 1024;
+  private readonly autoShowLimit = 50 * 1024 * 1024;
   private readonly showHereButton: StatusButton = { text: "Show here", action: ButtonAction.ShowHere };
   private readonly tryAgainButton: StatusButton = { text: "Try again", action: ButtonAction.ShowHere };
   private readonly openNewTabButton: StatusButton = { text: "Open in new tab", action: ButtonAction.OpenNewTab };

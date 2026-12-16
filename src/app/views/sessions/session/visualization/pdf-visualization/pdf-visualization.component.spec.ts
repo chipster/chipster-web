@@ -8,7 +8,7 @@ import { SessionDataService } from "../../session-data.service";
 import { PdfVisualizationComponent } from "./pdf-visualization.component";
 
 describe("PdfVisualizationComponent", () => {
-  const limit = 10 * 1024 * 1024;
+  const limit = 50 * 1024 * 1024;
 
   let fixture: ComponentFixture<PdfVisualizationComponent>;
   let component: PdfVisualizationComponent;
@@ -90,15 +90,15 @@ describe("PdfVisualizationComponent", () => {
     });
 
     it("shows the limit and the size of a large file in the prompt", () => {
-      select(11 * 1024 * 1024);
+      select(51 * 1024 * 1024);
 
-      expect(component.state().message).toContain("This PDF (11.0 MB) is larger than 10 MB.");
+      expect(component.state().message).toContain("This PDF (51.0 MB) is larger than 50 MB.");
     });
 
     it("never shows the size of a large file below the limit", () => {
       select(limit + 1);
 
-      expect(component.state().message).toContain("This PDF (10.1 MB) is larger than 10 MB.");
+      expect(component.state().message).toContain("This PDF (50.1 MB) is larger than 50 MB.");
     });
 
     it("shows the pdf when its url arrives", () => {
