@@ -5,7 +5,7 @@ import { createDataset, datasetNode, openSession } from "./session-api";
 
 /*
  * Large pdf files may take a long time to render, so the pdf visualization
- * asks first for files over 10 MB, and doesn't download the file until the
+ * asks first for files over 50 MB, and doesn't download the file until the
  * user chooses.
  */
 
@@ -104,8 +104,8 @@ function createPdf(text: string, paddingBytes = 0): Buffer {
 }
 
 const SMALL_PDF = createPdf("Small test PDF");
-// over the limit of 10 MB, and clearly over 11 MB so that the prompt shows 11.1 MB
-const LARGE_PDF = createPdf("Large test PDF", 11 * 1024 * 1024 + 2048);
+// over the limit of 50 MB, and clearly over 51 MB so that the prompt shows 51.1 MB
+const LARGE_PDF = createPdf("Large test PDF", 51 * 1024 * 1024 + 2048);
 
 const WEB_PAGE = "https://example.org/linked-from-pdf";
 const WEB_LINK_PDF = createPdfPages([{ text: "Web link", width: 612, height: 792, webLink: WEB_PAGE }]);
@@ -242,7 +242,7 @@ test("a large pdf file is shown only when asked", async ({ page, context, api, s
 
   const visualization = pdfVisualization(page);
   await expect(visualization.locator("ch-status")).toContainText(
-    "This PDF (11.1 MB) is larger than 10 MB. Showing it here may be slow or make the page unresponsive. " +
+    "This PDF (51.1 MB) is larger than 50 MB. Showing it here may be slow or make the page unresponsive. " +
       "Opening it in a new tab is recommended.",
   );
   await expect(visualization.locator("ch-status").getByRole("button")).toHaveText(["Show here", "Open in new tab"]);
@@ -646,7 +646,7 @@ test("the download is cancelled when another file is selected", async ({ page, a
   await openSession(page, sessionId, largeId);
   await selectDataset(page, largeId);
   const cancelled = page.waitForEvent("requestfailed", (request) => request.url().includes(largeFile));
-  // slow enough to select another file in the middle of the download, the file is about 11 MB.
+  // slow enough to select another file in the middle of the download, the file is about 51 MB.
   // The request of the file waits until the throttling is on: started any later, a busy machine
   // may have downloaded the whole file from a local backend already. Not before the request,
   // because throttling the libraries too would make the start of the download depend on how big
@@ -728,12 +728,12 @@ test("the progress of the download is shown", async ({ page, api, sessionId }) =
 
   await openSession(page, sessionId, datasetId);
   await selectDataset(page, datasetId);
-  // slow enough to see the download progressing, the file is about 11 MB
+  // slow enough to see the download progressing, the file is about 51 MB
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Network.emulateNetworkConditions", {
     offline: false,
     latency: 0,
-    downloadThroughput: 4 * 1024 * 1024,
+    downloadThroughput: 16 * 1024 * 1024,
     uploadThroughput: -1,
   });
   await pdfVisualization(page).getByRole("button", { name: "Show here" }).click();

@@ -35,7 +35,8 @@ export interface Api {
   origins(baseURL: string): string[];
   get(role: string, path: string): Promise<APIResponse>;
   post(role: string, path: string, data: unknown): Promise<APIResponse>;
-  put(role: string, path: string, data: unknown): Promise<APIResponse>;
+  // timeout in milliseconds, 0 for none, by default Playwright's 30 s
+  put(role: string, path: string, data: unknown, timeout?: number): Promise<APIResponse>;
   delete(role: string, path: string): Promise<APIResponse>;
 }
 
@@ -87,8 +88,8 @@ function apiWithToken(request: APIRequestContext, services: Map<string, string>,
     expect(service, `service-locator has no public address for ${role}`).toBeDefined();
     return service;
   };
-  const send = (method: string, role: string, path: string, data?: unknown) =>
-    request.fetch(address(role) + path, { method, headers, data });
+  const send = (method: string, role: string, path: string, data?: unknown, timeout?: number) =>
+    request.fetch(address(role) + path, { method, headers, data, timeout });
   const origins = (baseURL: string) => [
     ...new Set([new URL(baseURL).origin, ...services.values()].map((uri) => new URL(uri, baseURL).origin)),
   ];
@@ -98,7 +99,7 @@ function apiWithToken(request: APIRequestContext, services: Map<string, string>,
     origins,
     get: (role, path) => send("GET", role, path),
     post: (role, path, data) => send("POST", role, path, data),
-    put: (role, path, data) => send("PUT", role, path, data),
+    put: (role, path, data, timeout) => send("PUT", role, path, data, timeout),
     delete: (role, path) => send("DELETE", role, path),
   };
 }
@@ -146,10 +147,14 @@ export async function createDataset(
   const datasetId = (await response.json()).datasetId;
 
   const size = Buffer.byteLength(content);
+  // no timeout of its own, the test's timeout limits it: Playwright's default of 30 s for a request
+  // is too short for a large file, e.g. the 51 MB pdf, to a deployment given with BASE_URL over a
+  // slow connection
   const upload = await api.put(
     "file-broker",
     `/sessions/${sessionId}/datasets/${datasetId}?flowTotalSize=${size}`,
     content,
+    0,
   );
   expect(upload.ok()).toBe(true);
   return datasetId;
